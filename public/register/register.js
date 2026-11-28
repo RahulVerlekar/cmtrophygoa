@@ -1,4 +1,5 @@
 import { constituencies, events, marathonDistances, rangoliCategories, requiresTeamName, genders, bloodGroups, tshirtSizes } from './events.js';
+import { isRegistrationOpen, scheduleRegistrationClosure } from '../registration-deadline.js';
 import { ageOnDate, validateEmail, validateRegistration } from './validation.js?v=registration-null-check';
 
 const form = document.querySelector('#wizard');
@@ -15,6 +16,7 @@ const error = document.querySelector('#error');
 const consent = document.querySelector('#consent');
 const verificationStatus = document.querySelector('#verification-status');
 const retryVerification = document.querySelector('#retry-verification');
+const submitButton = document.querySelector('#submit');
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 let step = 1;
 let configuredEvent = '';
@@ -22,6 +24,11 @@ let turnstileToken = '';
 let turnstileWidget = null;
 let turnstileScript;
 let verificationAttempt = 0;
+
+function closeRegistration() {
+  submitButton.disabled = true;
+  error.textContent = 'Registration is closed.';
+}
 
 function reportVerification(outcome, code) {
   Promise.resolve().then(() => {
@@ -399,6 +406,10 @@ retryVerification.addEventListener('click', setupVerification);
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
+  if (!isRegistrationOpen()) {
+    closeRegistration();
+    return;
+  }
   if (step !== 5 || !validateVisibleStep()) return;
   const data = collectRegistration();
   const validationError = validateRegistration(data);
@@ -410,7 +421,7 @@ form.addEventListener('submit', async (event) => {
     error.textContent = 'Please complete the security check before submitting.';
     return;
   }
-  const button = document.querySelector('#submit');
+  const button = submitButton;
   const back = document.querySelector('#back');
   button.disabled = true;
   back.disabled = true;
@@ -464,3 +475,5 @@ fillOptions(registrationConstituency, constituencies, 'Select constituency');
 document.querySelectorAll('[data-step] h2, #success h2').forEach((heading) => { heading.tabIndex = -1; });
 form.hidden = false;
 showStep(1);
+if (isRegistrationOpen()) scheduleRegistrationClosure(closeRegistration);
+else closeRegistration();

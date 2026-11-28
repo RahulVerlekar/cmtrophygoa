@@ -1,3 +1,5 @@
+import { isRegistrationOpen, scheduleRegistrationClosure } from '../registration-deadline.js';
+
 const events = {
   marathon: { title: 'Marathon', pages: [] },
   cricket: { title: 'Cricket', pages: [2, 3] },
@@ -19,6 +21,8 @@ const eventName = params.get('event');
 const event = Object.hasOwn(events, eventName) ? events[eventName] : null;
 const message = document.querySelector('#rules-message');
 const homeLink = document.querySelector('#home-link');
+const register = document.querySelector('#register');
+const registrationClosed = document.querySelector('#registration-closed');
 
 if (params.get('allow_register') === 'true') {
   homeLink.href = '/?allow_register=true';
@@ -32,7 +36,13 @@ if (!event) {
   document.querySelector('#event-title').textContent = heading;
 
   if (params.get('allow_register') === 'true') {
-    document.querySelector('#register').hidden = false;
+    const updateRegistrationLink = () => {
+      const open = isRegistrationOpen();
+      register.hidden = !open;
+      registrationClosed.hidden = open;
+    };
+    updateRegistrationLink();
+    scheduleRegistrationClosure(updateRegistrationLink);
   }
 
   if (eventName === 'marathon') {
