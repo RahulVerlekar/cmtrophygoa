@@ -1,5 +1,4 @@
 import { constituencies, events, marathonDistances, rangoliCategories, requiresTeamName, genders, bloodGroups, tshirtSizes } from './events.js';
-import { isRegistrationOpen, scheduleRegistrationClosure } from '../registration-deadline.js';
 import { ageOnDate, validateEmail, validateRegistration } from './validation.js?v=registration-null-check';
 
 const form = document.querySelector('#wizard');
@@ -24,11 +23,6 @@ let turnstileToken = '';
 let turnstileWidget = null;
 let turnstileScript;
 let verificationAttempt = 0;
-
-function closeRegistration() {
-  submitButton.disabled = true;
-  error.textContent = 'Registration is closed.';
-}
 
 function reportVerification(outcome, code) {
   Promise.resolve().then(() => {
@@ -406,10 +400,6 @@ retryVerification.addEventListener('click', setupVerification);
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
-  if (!isRegistrationOpen()) {
-    closeRegistration();
-    return;
-  }
   if (step !== 5 || !validateVisibleStep()) return;
   const data = collectRegistration();
   const validationError = validateRegistration(data);
@@ -475,5 +465,3 @@ fillOptions(registrationConstituency, constituencies, 'Select constituency');
 document.querySelectorAll('[data-step] h2, #success h2').forEach((heading) => { heading.tabIndex = -1; });
 form.hidden = false;
 showStep(1);
-if (isRegistrationOpen()) scheduleRegistrationClosure(closeRegistration);
-else closeRegistration();

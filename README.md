@@ -18,8 +18,6 @@ Homepage links include `allow_register=true` to show the registration link on ru
 
 To open or close an event without a deployment, edit its `registration_open` value in **Table Editor > cm_trophy_event_settings**. The registration form checks the selected event before collecting details, and the database checks again when saving, including for forms already in progress. Existing registrations are unaffected. If an event setting is missing, registration for that event is unavailable until it is restored.
 
-The registration link and submit button are disabled in the frontend after Nov 29, 2026 at 3:00 AM IST. This is a client-side cutoff and does not prevent direct API submissions.
-
 Turnstile reduces automated abuse but does not stop all spam. Add a Cloudflare rate-limiting rule for the custom domain's `/api/registrations` path, starting with a conservative threshold such as 30 requests per IP per 10 seconds and a 10-second block. Cloudflare's Free plan provides one rate-limiting rule; review its availability in the domain's security settings and monitor false positives, especially for participants sharing a network. A rule on the custom domain does not protect the separate `pages.dev` hostname.
 
 Registrations include government ID numbers and blood groups: restrict organizer access, define retention and handling policies, and confirm that collection is appropriate for your use case. Monitor Cloudflare and Supabase usage, plan secure backups, and note that retries after an unknown submission status can create duplicate registrations.
