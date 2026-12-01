@@ -41,7 +41,12 @@ select event, '2026-12-10 23:59:00+05:30'::timestamptz from (values
 ) as initial(event)
 on conflict (event) do nothing;
 
-drop trigger if exists cm_trophy_check_event_open on public.cm_trophy_registrations;
+do $$
+begin
+  if to_regclass('public.cm_trophy_registrations') is not null then
+    drop trigger if exists cm_trophy_check_event_open on public.cm_trophy_registrations;
+  end if;
+end $$;
 drop function if exists public.cm_trophy_check_event_open();
 
 commit;

@@ -165,7 +165,7 @@ test('all team events send every sanitized participant to storage after verifica
       if (url === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
         return Response.json({ success: true, hostname: 'example.test', action: 'registration' });
       }
-      assert.equal(url, 'https://database.example.test/rest/v1/cm_trophy_registrations');
+      assert.equal(url, 'https://database.example.test/rest/v1/cm_trophy_registrations_state');
       saved.push(JSON.parse(options.body));
       return new Response(null, { status: 201 });
     };
@@ -229,6 +229,7 @@ test('previously loaded Street Play forms save to the original event', async (t)
     if (url === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
       return Response.json({ success: true, hostname: 'example.test', action: 'registration' });
     }
+    assert.equal(url, 'https://database.example.test/rest/v1/cm_trophy_registrations_state');
     saved = JSON.parse(options.body);
     return new Response(null, { status: 201 });
   });
@@ -543,7 +544,7 @@ test('endpoint returns a number only after successful storage', async () => {
         assert.deepEqual(JSON.parse(options.body), { secret: 'test-turnstile-secret', response: 'test-token', remoteip: '192.0.2.1' });
         return Response.json({ success: true, hostname: 'example.test', action: 'registration' });
       }
-      assert.equal(url, 'https://database.example.test/rest/v1/cm_trophy_registrations');
+      assert.equal(url, 'https://database.example.test/rest/v1/cm_trophy_registrations_state');
       assert.equal(options.headers.apikey, 'test-secret');
       assert.equal(Object.hasOwn(options.headers, 'Authorization'), false);
       const details = JSON.parse(options.body).details;

@@ -83,7 +83,7 @@ export async function onRequestPost({ request, env }) {
   const number = `CM-${crypto.randomUUID().toUpperCase()}`;
   let databaseResponse;
   try {
-    databaseResponse = await fetch(`${env.SUPABASE_URL.replace(/\/+$/, '')}/rest/v1/cm_trophy_registrations`, {
+    databaseResponse = await fetch(`${env.SUPABASE_URL.replace(/\/+$/, '')}/rest/v1/cm_trophy_registrations_state`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

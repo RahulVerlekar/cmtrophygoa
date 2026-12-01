@@ -26,7 +26,7 @@ export const events = {
   'street-play-state': { name: 'Street Play (earlier state-level entries)', category: 'Cultural', min: 8, max: 15 },
   'volleyball-women': { name: 'Volleyball (Women)', category: 'Sports', rules: 'volleyball-women', gender: 'Female', min: 6, max: 12 },
   'cricket-women': { name: 'Cricket (Women)', category: 'Sports', rules: 'cricket-women', gender: 'Female', min: 11, max: 15 },
-  yogasana: { name: 'Yogasana', category: 'Sports', min: 1, max: 1, rulesPending: true },
+  yogasana: { name: 'Yogasana', category: 'Sports', min: 1, max: 1 },
   'short-film': { name: 'Short Film', category: 'Cultural', min: 1, max: 1, rulesPending: true },
   'reel-making': { name: 'Reel Making contest', category: 'Cultural', min: 1, max: 1, rulesPending: true }
 };
