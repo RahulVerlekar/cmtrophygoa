@@ -1,4 +1,5 @@
-import { isRegistrationOpen, scheduleRegistrationClosure } from '../registration-deadline.js';
+import { watchAvailability, describeAvailability } from '../registration-deadline.js';
+import { registrationEvents } from '../register/events.js';
 
 const events = {
   marathon: { title: 'Marathon', pages: [] },
@@ -13,7 +14,13 @@ const events = {
   'street-play': { title: 'Street Play', pages: [21] },
   'solo-singing': { title: 'Solo Singing', pages: [22, 23] },
   painting: { title: 'Painting', pages: [24, 25] },
-  rangoli: { title: 'Rangoli', pages: [26, 27] }
+  rangoli: { title: 'Rangoli', pages: [26, 27] },
+  'street-play-state': { title: 'Street Play', pages: [21], notice: 'These reference rules apply to both levels. For Group, participants must belong to the same constituency and do not need a college ID; the college-only requirements on the sheet apply only to Intercollege. The current registration deadline below replaces the date on the sheet.' },
+  'cricket-women': { title: 'Cricket (Women)', pages: [2, 3], notice: 'These reference rules apply to the women’s event, despite the men’s heading on the original sheet. The current registration deadline below replaces the date on the sheet.' },
+  'volleyball-women': { title: 'Volleyball (Women)', pages: [8, 9], notice: 'These reference rules apply to the women’s event, despite the men’s heading on the original sheets. The current registration deadline below replaces the date on the sheets.' },
+  yogasana: { title: 'Yogasana', pages: [], notice: 'Rules coming soon.' },
+  'short-film': { title: 'Short Film', pages: [], notice: 'Rules coming soon.' },
+  'reel-making': { title: 'Reel Making contest', pages: [], notice: 'Rules coming soon.' }
 };
 
 const params = new URLSearchParams(window.location.search);
@@ -22,7 +29,6 @@ const event = Object.hasOwn(events, eventName) ? events[eventName] : null;
 const message = document.querySelector('#rules-message');
 const homeLink = document.querySelector('#home-link');
 const register = document.querySelector('#register');
-const registrationClosed = document.querySelector('#registration-closed');
 
 if (params.get('allow_register') === 'true') {
   homeLink.href = '/?allow_register=true';
@@ -34,15 +40,19 @@ if (!event) {
   const heading = eventName === 'marathon' ? 'Marathon information' : `${event.title} rules`;
   document.title = `${heading} | CM Trophy`;
   document.querySelector('#event-title').textContent = heading;
+  if (event.notice) message.textContent = event.notice;
 
-  if (params.get('allow_register') === 'true') {
-    const updateRegistrationLink = () => {
-      const open = isRegistrationOpen();
-      register.hidden = !open;
-      registrationClosed.hidden = open;
-    };
-    updateRegistrationLink();
-    scheduleRegistrationClosure(updateRegistrationLink);
+  const isRegistrationEvent = registrationEvents.includes(eventName);
+  const showRegister = params.get('allow_register') === 'true';
+  if (isRegistrationEvent || showRegister) {
+    const registrationStatus = document.querySelector('#registration-status');
+    registrationStatus.textContent = 'Checking registration availability...';
+    watchAvailability(isRegistrationEvent ? eventName : null, (status) => {
+      if (isRegistrationEvent) registrationStatus.textContent = describeAvailability(status);
+      else registrationStatus.textContent = !status ? 'Registration availability is temporarily unavailable.'
+        : status.open ? '' : 'State level registrations are closed.';
+      register.hidden = !showRegister || !status?.open;
+    });
   }
 
   if (eventName === 'marathon') {

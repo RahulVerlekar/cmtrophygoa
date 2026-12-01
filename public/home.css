@@ -77,6 +77,7 @@ body {
 .organiser p { margin: 0; color: #df4a24; font-size: clamp(14px, 2.5vw, 25px); font-weight: 900; font-style: italic; line-height: 1.05; text-align: center; text-transform: uppercase; }
 .registration { padding: 12px 0 0; text-align: right; }
 .registration p { margin: 9px 0 0; color: #6f4833; font-size: 13px; }
+.registration .registration-announcement { margin: 0 0 8px; color: #81251c; font-weight: 700; }
 .registration .mobile-message { display: none; }
 .register-button { display: inline-flex; align-items: center; gap: 30px; padding: 14px 28px; border-radius: 4px; background: #ba2c1e; color: white; font-size: 16px; font-weight: 700; text-decoration: none; }
 .register-button:hover { background: #8d1c14; }

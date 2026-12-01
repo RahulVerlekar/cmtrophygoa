@@ -18,30 +18,26 @@
     <main>
       <h1>Event registration</h1>
       <p id="progress" aria-live="polite"></p>
+      <p id="availability" role="status"></p>
       <noscript><p>JavaScript is required for registration.</p></noscript>
       <form id="wizard" novalidate hidden>
         <section data-step="1">
-          <h2>Choose a category</h2>
-          <label>Category
-            <select id="category" required>
-              <option value="">Select a category</option>
-              <option>Sports</option>
-              <option>Cultural</option>
-            </select>
-          </label>
-          <label>Constituency <select id="registration-constituency" required></select></label>
-        </section>
-        <section data-step="2" hidden>
           <h2>Choose an event</h2>
           <label>Event <select id="event" required><option value="">Select an event</option></select></label>
-          <label id="event-option-label" hidden>Event category <select id="event-option"></select></label>
+          <label id="event-option-label" hidden>Street Play level <select id="event-option"></select></label>
           <p id="event-description"></p>
+        </section>
+        <section data-step="2" hidden>
+          <h2>Registration details</h2>
+          <label><span id="constituency-label">Constituency</span> <select id="registration-constituency" required></select></label>
+          <p id="constituency-note" hidden>All team members must belong to this constituency.</p>
+          <label id="college-name-label" hidden>College name <input id="college-name" maxlength="150"></label>
+          <label id="team-name-label" hidden>Team name <input id="team-name" maxlength="100" autocomplete="organization"></label>
+          <label id="social-handle-label" hidden>Social media handle <input id="social-handle" maxlength="100"></label>
         </section>
         <section data-step="3" hidden>
           <h2 id="primary-heading">Primary participant</h2>
           <p>For team events, the primary participant is the captain and counts as a team member.</p>
-          <label id="team-name-label" hidden>Team name <input id="team-name" maxlength="100" autocomplete="organization"></label>
-          <label id="college-name-label" hidden>College name <input id="college-name" maxlength="150"></label>
           <label>Email address (optional) <input id="email" type="email" maxlength="254" autocomplete="email"></label>
           <div id="primary"></div>
         </section>
@@ -54,7 +50,7 @@
         <section data-step="5" hidden>
           <h2>Review and confirm</h2>
           <div id="review"></div>
-          <p><a id="rules-link" href="/rules/" target="_blank" rel="noopener noreferrer">Read the event rules</a> before submitting.</p>
+          <p><a id="rules-link" href="/rules/" target="_blank" rel="noopener noreferrer">Read the event rules</a><span id="rules-link-suffix"> before submitting.</span></p>
           <label class="checkbox"><input id="consent" type="checkbox" required> <span id="consent-label">I have read the rules and confirm that I have permission to submit these details for all participants.</span></label>
           <div id="turnstile-widget"></div>
           <p id="verification-status" role="status"></p>

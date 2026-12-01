@@ -5,11 +5,18 @@ create table if not exists public.cm_trophy_event_settings (
   registration_open boolean not null default true
 );
 
+-- Backfill the previous global deadline only when the column is first added.
+alter table public.cm_trophy_event_settings
+  add column if not exists registration_deadline timestamptz default '2026-12-10 23:59:00+05:30';
+alter table public.cm_trophy_event_settings
+  alter column registration_deadline drop default;
+
 alter table public.cm_trophy_event_settings enable row level security;
 revoke all on public.cm_trophy_event_settings from public, anon, authenticated;
 grant select on public.cm_trophy_event_settings to service_role;
 
-insert into public.cm_trophy_event_settings (event) values
+insert into public.cm_trophy_event_settings (event, registration_deadline)
+select event, '2026-12-10 23:59:00+05:30'::timestamptz from (values
   ('marathon'),
   ('cricket'),
   ('football-men'),
@@ -24,37 +31,17 @@ insert into public.cm_trophy_event_settings (event) values
   ('street-play'),
   ('solo-singing'),
   ('rangoli'),
-  ('painting')
+  ('painting'),
+  ('street-play-state'),
+  ('volleyball-women'),
+  ('cricket-women'),
+  ('yogasana'),
+  ('short-film'),
+  ('reel-making')
+) as initial(event)
 on conflict (event) do nothing;
 
-create or replace function public.cm_trophy_check_event_open()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  is_open boolean;
-begin
-  select registration_open into is_open
-  from public.cm_trophy_event_settings
-  where event = new.event
-  for share;
-
-  if not found then
-    raise exception using errcode = 'PT503', message = 'Registration availability is temporarily unavailable.';
-  end if;
-  if is_open is not true then
-    raise exception using errcode = 'PT409', message = 'Registration for the selected event is not open now.';
-  end if;
-  return new;
-end;
-$$;
-
-revoke all on function public.cm_trophy_check_event_open() from public, anon, authenticated;
 drop trigger if exists cm_trophy_check_event_open on public.cm_trophy_registrations;
-create trigger cm_trophy_check_event_open
-before insert on public.cm_trophy_registrations
-for each row execute function public.cm_trophy_check_event_open();
+drop function if exists public.cm_trophy_check_event_open();
 
 commit;

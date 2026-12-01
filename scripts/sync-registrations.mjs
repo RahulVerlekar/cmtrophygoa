@@ -11,7 +11,7 @@ const requiredColumns = ['registration_number', 'created_at', 'category', 'event
 const participantColumns = (event) => [
   'Constituency', ...(requiresTeamName(events[event]) ? ['Team Name'] : []),
   'Full Name', 'Email', 'Phone', 'Date of Birth', 'Gender', 'Blood Group', 'T-shirt Size',
-  'EPIC', "Parent's EPIC", 'Aadhaar', 'College Name', 'College ID', 'Event Option',
+  'EPIC', "Parent's EPIC", 'Aadhaar', 'College Name', 'College ID', 'Event Option', 'Social Media Handle',
   'Age Category', 'Created At (IST)', 'Registration Number', 'Category',
   'Participant Number', 'Participant Type', 'Consent', 'Participant Details'
 ];
@@ -87,14 +87,16 @@ export function prepareSheets(csv, syncStartedAt = new Date()) {
     }
     registrationsByEvent.set(event, registrationsByEvent.get(event) + 1);
     details.participants.forEach((person, participantIndex) => {
+      const constituencyName = event === 'street-play-state' && details.eventOption === 'Intercollege'
+        ? details.collegeConstituency : person?.constituency;
       if (!person || typeof person !== 'object' || Array.isArray(person) ||
-          typeof person.constituency !== 'string' || !person.constituency.trim()) {
+          typeof constituencyName !== 'string' || !constituencyName.trim()) {
         throw new Error(`CSV row ${rowNumber}, participant ${participantIndex + 1} has no constituency.`);
       }
-      if (!byConstituency.has(person.constituency)) {
-        byConstituency.set(person.constituency, newConstituencyCounts());
+      if (!byConstituency.has(constituencyName)) {
+        byConstituency.set(constituencyName, newConstituencyCounts());
       }
-      const constituency = byConstituency.get(person.constituency);
+      const constituency = byConstituency.get(constituencyName);
       constituency.registrations.add(registration);
       constituency.participants++;
       if (!constituency.latestRegistration || compareRegistrationTimes(registrationTimestamp, constituency.latestRegistration) > 0) {
@@ -106,18 +108,18 @@ export function prepareSheets(csv, syncStartedAt = new Date()) {
       eventCounts.participants++;
       const value = (object, key) => object[key] == null ? '' : String(object[key]);
       byEvent.get(event).push({
-        constituency: person.constituency,
+        constituency: constituencyName,
         time,
         fraction,
         registration,
         participantIndex,
         values: [
-          person.constituency, ...(requiresTeamName(events[event]) ? [value(details, 'teamName')] : []),
+          constituencyName, ...(requiresTeamName(events[event]) ? [value(details, 'teamName')] : []),
           value(person, 'fullName'), value(details, 'email'), value(person, 'phone'),
           value(person, 'dateOfBirth'), value(person, 'gender'), value(person, 'bloodGroup'),
           value(person, 'tshirtSize'), value(person, 'epic'), value(person, 'parentEpic'),
           value(person, 'aadhaar'), value(details, 'collegeName'), value(person, 'collegeId'),
-          value(details, 'eventOption'), value(person, 'ageCategory'), registrationTime(createdAt),
+          value(details, 'eventOption'), value(details, 'socialHandle'), value(person, 'ageCategory'), registrationTime(createdAt),
           registration, row[indices.category], String(participantIndex + 1),
           participantIndex === 0 ? 'Primary' : 'Participant', value(details, 'consent'), JSON.stringify(person)
         ]

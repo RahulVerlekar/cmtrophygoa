@@ -88,6 +88,24 @@ test('exports both Rangoli participants without a team-name column', () => {
   assert.deepEqual(sheets.find((sheet) => sheet.title === 'Summary').rows.find((row) => row[0] === 'Rangoli'), ['Rangoli', '1', '2']);
 });
 
+test('exports college constituency and social media handle without assigning a personal constituency', () => {
+  const rows = [
+    registration('CM-1', '2026-12-01T08:00:00Z', 'street-play-state', [{ fullName: 'College participant' }]),
+    registration('CM-2', '2026-12-01T09:00:00Z', 'reel-making', [person('Creator', 'Margao')])
+  ];
+  rows[0][4] = JSON.stringify({ eventOption: 'Intercollege', collegeConstituency: 'Panaji', collegeName: 'College', participants: [{ fullName: 'College participant' }] });
+  rows[1][4] = JSON.stringify({ socialHandle: '@creator', participants: [person('Creator', 'Margao')] });
+  const sheets = prepareSheets(csv(rows));
+  const college = sheets.find((sheet) => sheet.title === 'street-play-state').rows;
+  assert.equal(college[1][college[0].indexOf('Constituency')], 'Panaji');
+  assert.equal(college[1][college[0].indexOf('Event Option')], 'Intercollege');
+  assert.equal(Object.hasOwn(JSON.parse(college[1][college[0].indexOf('Participant Details')]), 'constituency'), false);
+  const reel = sheets.find((sheet) => sheet.title === 'reel-making').rows;
+  assert.equal(reel[1][reel[0].indexOf('Social Media Handle')], '@creator');
+  const counts = sheets.find((sheet) => sheet.title === 'Constituency Counts').rows;
+  assert.deepEqual(counts.find((row) => row[0] === 'Panaji').slice(0, 3), ['Panaji', '1', '1']);
+});
+
 test('counts participants and distinct registrations per constituency, including empty ones', () => {
   const rows = [
     registration('CM-1', '2026-11-16T08:00:00Z', 'street-play', [

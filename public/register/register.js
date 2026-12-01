@@ -1,15 +1,15 @@
-import { constituencies, events, marathonDistances, rangoliCategories, requiresTeamName, genders, bloodGroups, tshirtSizes } from './events.js';
-import { isRegistrationOpen, scheduleRegistrationClosure } from '../registration-deadline.js';
+import { constituencies, events, registrationEvents, streetPlayLevels, requiresTeamName, genders, bloodGroups, tshirtSizes } from './events.js';
+import { fetchAvailability, watchAvailability, describeAvailability } from '../registration-deadline.js';
 import { ageOnDate, validateEmail, validateRegistration } from './validation.js?v=registration-null-check';
 
 const form = document.querySelector('#wizard');
-const category = document.querySelector('#category');
 const registrationConstituency = document.querySelector('#registration-constituency');
 const eventSelect = document.querySelector('#event');
 const eventOption = document.querySelector('#event-option');
 const optionLabel = document.querySelector('#event-option-label');
 const teamNameLabel = document.querySelector('#team-name-label');
 const collegeNameLabel = document.querySelector('#college-name-label');
+const socialHandleLabel = document.querySelector('#social-handle-label');
 const primary = document.querySelector('#primary');
 const roster = document.querySelector('#roster');
 const error = document.querySelector('#error');
@@ -24,10 +24,14 @@ let turnstileToken = '';
 let turnstileWidget = null;
 let turnstileScript;
 let verificationAttempt = 0;
+let availability = null;
+let stopWatchingAvailability;
+let submitting = false;
 
-function closeRegistration() {
-  submitButton.disabled = true;
-  error.textContent = 'Registration is closed.';
+function updateAvailability(status) {
+  availability = status;
+  document.querySelector('#availability').textContent = describeAvailability(status);
+  submitButton.disabled = submitting || !status?.open;
 }
 
 function reportVerification(outcome, code) {
@@ -158,12 +162,12 @@ function fillOptions(select, values, placeholder) {
 
 function updateIdentification(fieldset) {
   const age = ageOnDate(fieldset.querySelector('[name="dateOfBirth"]').value, today());
-  const streetPlay = eventSelect.value === 'street-play';
+  const collegePlay = eventSelect.value === 'street-play-state' && eventOption.value === 'Intercollege';
   const groups = [
     ['.epic-field', age !== null && age >= 18],
-    ['.aadhaar-field', !streetPlay && age !== null && age < 18],
+    ['.aadhaar-field', !collegePlay && age !== null && age < 18],
     ['.parent-epic-field', age !== null && age < 18],
-    ['.college-id-field', streetPlay]
+    ['.college-id-field', collegePlay]
   ];
   groups.forEach(([selector, visible]) => {
     const group = fieldset.querySelector(selector);
@@ -172,10 +176,10 @@ function updateIdentification(fieldset) {
   });
 }
 
-function configureParticipant(fieldset, isPrimary) {
+function configureParticipant(fieldset) {
   const fields = [
-    ['.gender-field', eventSelect.value !== 'cricket'],
-    ['.constituency-field', eventSelect.value === 'street-play' && !isPrimary]
+    ['.gender-field', !events[eventSelect.value]?.gender],
+    ['.constituency-field', false]
   ];
   fields.forEach(([selector, visible]) => {
     const group = fieldset.querySelector(selector);
@@ -219,55 +223,59 @@ function updateRoster() {
 
 function configureEvent() {
   const event = events[eventSelect.value];
-  optionLabel.hidden = true;
-  eventOption.required = false;
+  const isStreetPlay = eventSelect.value === 'street-play-state';
+  if (configuredEvent !== eventSelect.value) {
+    fillOptions(eventOption, isStreetPlay ? streetPlayLevels : [], 'Select a level');
+  }
+  optionLabel.hidden = !isStreetPlay;
+  eventOption.required = isStreetPlay;
   teamNameLabel.hidden = !event || !requiresTeamName(event);
   teamNameLabel.querySelector('input').required = !!event && requiresTeamName(event);
-  collegeNameLabel.hidden = eventSelect.value !== 'street-play';
-  collegeNameLabel.querySelector('input').required = eventSelect.value === 'street-play';
+  const intercollege = isStreetPlay && eventOption.value === 'Intercollege';
+  collegeNameLabel.hidden = !intercollege;
+  collegeNameLabel.querySelector('input').required = intercollege;
+  document.querySelector('#constituency-label').textContent = intercollege ? 'College constituency' : 'Constituency';
+  document.querySelector('#constituency-note').hidden = !event || event.max === 1 || intercollege;
+  socialHandleLabel.hidden = eventSelect.value !== 'reel-making';
+  socialHandleLabel.querySelector('input').required = eventSelect.value === 'reel-making';
   if (!event) {
     document.querySelector('#event-description').textContent = '';
     return;
   }
-  if (eventSelect.value === 'marathon' || eventSelect.value === 'rangoli') {
-    const values = eventSelect.value === 'marathon' ? marathonDistances : rangoliCategories;
-    fillOptions(eventOption, values, 'Select an option');
-    optionLabel.hidden = false;
-    eventOption.required = true;
-  }
-  document.querySelector('#event-description').textContent = eventSelect.value === 'marathon'
-    ? 'This is an individual event. See the marathon information for event details.'
-    : eventSelect.value === 'rangoli' ? 'One or two participants may register.'
-    : event.max > 1 ? `Team size: ${event.min}–${event.max}, including the captain.` : 'This is an individual event.';
-  document.querySelector('#roster-heading').textContent = eventSelect.value === 'rangoli' ? 'Additional participant' : 'Team roster';
-  const primaryTitle = eventSelect.value === 'cricket' ? 'Team Leader / Captain' : 'Primary participant';
+  document.querySelector('#event-description').textContent = event.max > 1
+    ? `Team size: ${event.min}–${event.max}, including the captain.`
+    : `This is an individual event.${event.rulesPending ? ' Rules coming soon.' : ''}`;
+  document.querySelector('#roster-heading').textContent = 'Team roster';
+  const primaryTitle = eventSelect.value === 'cricket-women' ? 'Team Leader / Captain' : 'Primary participant';
   document.querySelector('#primary-heading').textContent = primaryTitle;
   primary.querySelector('legend').textContent = primaryTitle;
   if (configuredEvent !== eventSelect.value) {
     configuredEvent = eventSelect.value;
     roster.replaceChildren();
     for (let i = 1; i < event.min; i++) roster.append(makeParticipant(false));
-    primary.querySelectorAll('.participant').forEach((participant) => configureParticipant(participant, true));
     updateRoster();
   }
+  document.querySelectorAll('.participant').forEach(configureParticipant);
 }
 
-function collectPerson(fieldset, index) {
+function collectPerson(fieldset) {
   const person = {};
   fieldset.querySelectorAll('[name]').forEach((input) => { person[input.name] = input.value; });
-  if (eventSelect.value !== 'street-play' || index === 0) person.constituency = registrationConstituency.value;
-  if (eventSelect.value === 'cricket') person.gender = 'Male';
+  if (!(eventSelect.value === 'street-play-state' && eventOption.value === 'Intercollege')) person.constituency = registrationConstituency.value;
+  if (events[eventSelect.value]?.gender) person.gender = events[eventSelect.value].gender;
   return person;
 }
 
 function collectRegistration(confirmed = false) {
   const event = events[eventSelect.value];
   return {
-    category: category.value,
+    category: event?.category,
     event: eventSelect.value,
-    eventOption: eventSelect.value === 'marathon' || eventSelect.value === 'rangoli' ? eventOption.value : '',
+    eventOption: eventSelect.value === 'street-play-state' ? eventOption.value : '',
     teamName: event && requiresTeamName(event) ? document.querySelector('#team-name').value : '',
-    collegeName: eventSelect.value === 'street-play' ? document.querySelector('#college-name').value : '',
+    collegeName: eventSelect.value === 'street-play-state' && eventOption.value === 'Intercollege' ? document.querySelector('#college-name').value : '',
+    collegeConstituency: eventSelect.value === 'street-play-state' && eventOption.value === 'Intercollege' ? registrationConstituency.value : '',
+    socialHandle: eventSelect.value === 'reel-making' ? document.querySelector('#social-handle').value : '',
     email: document.querySelector('#email').value,
     participants: [...primary.querySelectorAll('.participant'), ...roster.querySelectorAll('.participant')].map(collectPerson),
     consent: confirmed || consent.checked
@@ -310,36 +318,45 @@ function renderReview(data) {
     const college = document.createElement('p');
     college.textContent = `College: ${data.collegeName}`;
     review.append(college);
+    const constituency = document.createElement('p');
+    constituency.textContent = `College constituency: ${data.collegeConstituency}`;
+    review.append(constituency);
+  }
+  if (data.socialHandle) {
+    const handle = document.createElement('p');
+    handle.textContent = `Social media handle: ${data.socialHandle}`;
+    review.append(handle);
   }
   data.participants.forEach((person, index) => {
     const item = document.createElement('p');
     item.className = 'review-person';
-    const age = ageOnDate(person.dateOfBirth, today());
-    const ageCategory = data.event === 'badminton' ? ` | Age category: ${age <= 30 ? '16–30' : age <= 50 ? '31–50' : '51 and above'}` : '';
-    const label = index === 0 ? (data.event === 'cricket' ? 'Team Leader / Captain' : 'Primary participant') : `Participant ${index + 1}`;
-    item.textContent = `${label}: ${person.fullName} | ${person.dateOfBirth} | ${person.gender} | ${person.phone} | ${person.constituency} | ${person.bloodGroup} | ${person.tshirtSize}${ageCategory}`;
+    const label = index === 0 ? (data.event === 'cricket-women' ? 'Team Leader / Captain' : 'Primary participant') : `Participant ${index + 1}`;
+    item.textContent = `${label}: ${person.fullName} | ${person.dateOfBirth} | ${person.gender} | ${person.phone}${person.constituency ? ` | ${person.constituency}` : ''} | ${person.bloodGroup} | ${person.tshirtSize}`;
     review.append(item);
   });
   const rules = `/rules/?event=${encodeURIComponent(events[data.event].rules || data.event)}`;
   document.querySelector('#rules-link').href = rules;
   document.querySelector('#success-rules-link').href = rules;
-  document.querySelector('#rules-link').textContent = data.event === 'marathon' ? 'View marathon information' : 'Read the event rules';
+  document.querySelector('#rules-link').textContent = events[data.event].rulesPending ? 'View event information' : 'Read the event rules';
+  document.querySelector('#rules-link-suffix').textContent = events[data.event].rulesPending ? ': rules are coming soon.' : ' before submitting.';
   document.querySelector('#rules-link').setAttribute('aria-label', `${document.querySelector('#rules-link').textContent} (opens in a new tab)`);
-  document.querySelector('#success-rules-link').textContent = data.event === 'marathon' ? 'View marathon information' : 'View event rules';
+  document.querySelector('#success-rules-link').textContent = events[data.event].rulesPending ? 'View event information' : 'View event rules';
   document.querySelector('#success-rules-link').setAttribute('aria-label', `${document.querySelector('#success-rules-link').textContent} (opens in a new tab)`);
-  document.querySelector('#consent-label').textContent = data.event === 'marathon'
-    ? 'I have reviewed the event information and confirm that I have permission to submit these details.'
+  document.querySelector('#consent-label').textContent = events[data.event].rulesPending
+    ? 'Rules are coming soon. I confirm that I have permission to submit these details.'
     : 'I have read the rules and confirm that I have permission to submit these details for all participants.';
 }
 
-category.addEventListener('change', () => {
-  fillOptions(eventSelect, Object.entries(events).filter(([, event]) => event.category === category.value).map(([value, event]) => ({ value, label: event.name })), 'Select an event');
-  configureEvent();
-});
 eventSelect.addEventListener('change', () => {
   error.textContent = '';
   configureEvent();
+  stopWatchingAvailability?.();
+  availability = null;
+  submitButton.disabled = true;
+  document.querySelector('#availability').textContent = eventSelect.value ? 'Checking registration availability...' : '';
+  if (eventSelect.value) stopWatchingAvailability = watchAvailability(eventSelect.value, updateAvailability);
 });
+eventOption.addEventListener('change', configureEvent);
 document.querySelector('#add-member').addEventListener('click', () => {
   if (roster.children.length < events[eventSelect.value].max - 1) {
     roster.append(makeParticipant(false));
@@ -363,30 +380,31 @@ document.querySelector('#next').addEventListener('click', async () => {
       return;
     }
   }
-  if (step === 2) {
+  if (step === 1) {
     const nextButton = document.querySelector('#next');
     const backButton = document.querySelector('#back');
     nextButton.disabled = true;
     backButton.disabled = true;
     eventSelect.disabled = true;
+    eventOption.disabled = true;
     error.textContent = 'Checking registration availability...';
     try {
-      const result = await fetch(`/api/event-status?event=${encodeURIComponent(eventSelect.value)}`, { cache: 'no-store' });
-      if (!result.ok) throw new Error('Registration availability is unavailable.');
-      const status = await result.json();
-      if (typeof status.open !== 'boolean') throw new Error('Registration availability is invalid.');
+      const status = await fetchAvailability(eventSelect.value);
+      updateAvailability(status);
       if (!status.open) {
         error.textContent = 'Registration for the selected event is not open now.';
         return;
       }
     } catch (availabilityError) {
       console.error('Registration availability could not be checked.');
+      updateAvailability(null);
       error.textContent = 'Registration availability is temporarily unavailable. Please try again.';
       return;
     } finally {
       nextButton.disabled = false;
       backButton.disabled = false;
       eventSelect.disabled = false;
+      eventOption.disabled = false;
     }
   }
   const next = step === 3 && events[eventSelect.value].max === 1 ? 5 : step + 1;
@@ -406,8 +424,8 @@ retryVerification.addEventListener('click', setupVerification);
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
-  if (!isRegistrationOpen()) {
-    closeRegistration();
+  if (!availability?.open) {
+    error.textContent = availability ? 'Registration for the selected event is not open now.' : 'Registration availability is temporarily unavailable. Please try again.';
     return;
   }
   if (step !== 5 || !validateVisibleStep()) return;
@@ -423,10 +441,32 @@ form.addEventListener('submit', async (event) => {
   }
   const button = submitButton;
   const back = document.querySelector('#back');
+  submitting = true;
   button.disabled = true;
   back.disabled = true;
   retryVerification.disabled = true;
   error.textContent = '';
+  try {
+    const status = await fetchAvailability(data.event);
+    updateAvailability(status);
+    if (!status.open) {
+      error.textContent = 'Registration for the selected event is not open now.';
+      submitting = false;
+      button.disabled = true;
+      back.disabled = false;
+      retryVerification.disabled = false;
+      return;
+    }
+  } catch (availabilityError) {
+    console.error('Registration availability could not be checked.');
+    updateAvailability(null);
+    error.textContent = 'Registration availability is temporarily unavailable. Please try again.';
+    submitting = false;
+    button.disabled = true;
+    back.disabled = false;
+    retryVerification.disabled = false;
+    return;
+  }
   let result;
   try {
     result = await fetch('/api/registrations', {
@@ -436,7 +476,8 @@ form.addEventListener('submit', async (event) => {
     });
   } catch (networkError) {
     error.textContent = 'The submission status is unknown. Please contact the organisers before trying again.';
-    button.disabled = false;
+    submitting = false;
+    button.disabled = !availability?.open;
     back.disabled = false;
     retryVerification.disabled = false;
     setupVerification();
@@ -447,7 +488,8 @@ form.addEventListener('submit', async (event) => {
     body = await result.json();
   } catch (parseError) {
     error.textContent = 'The submission status is unknown. Please contact the organisers before trying again.';
-    button.disabled = false;
+    submitting = false;
+    button.disabled = !availability?.open;
     back.disabled = false;
     retryVerification.disabled = false;
     setupVerification();
@@ -455,13 +497,15 @@ form.addEventListener('submit', async (event) => {
   }
   if (!result.ok || typeof body.registrationNumber !== 'string' || !/^CM-[0-9A-F-]{36}$/.test(body.registrationNumber)) {
     error.textContent = typeof body.error === 'string' ? body.error : 'The submission status is unknown. Please contact the organisers before trying again.';
-    button.disabled = false;
+    submitting = false;
+    button.disabled = !availability?.open;
     back.disabled = false;
     retryVerification.disabled = false;
     setupVerification();
     return;
   }
   clearVerification();
+  stopWatchingAvailability?.();
   document.querySelector('#registration-number').textContent = body.registrationNumber;
   form.hidden = true;
   document.querySelector('#progress').textContent = '';
@@ -471,9 +515,9 @@ form.addEventListener('submit', async (event) => {
 
 primary.append(makeParticipant(true));
 primary.querySelector('legend').textContent = 'Primary participant';
+fillOptions(eventSelect, registrationEvents.map((value) => ({ value, label: events[value].name })), 'Select an event');
 fillOptions(registrationConstituency, constituencies, 'Select constituency');
 document.querySelectorAll('[data-step] h2, #success h2').forEach((heading) => { heading.tabIndex = -1; });
 form.hidden = false;
 showStep(1);
-if (isRegistrationOpen()) scheduleRegistrationClosure(closeRegistration);
-else closeRegistration();
+submitButton.disabled = true;

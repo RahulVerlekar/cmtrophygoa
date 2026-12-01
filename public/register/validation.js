@@ -1,4 +1,4 @@
-import { constituencies, events, marathonDistances, rangoliCategories, requiresTeamName, genders, bloodGroups, tshirtSizes } from './events.js';
+import { constituencies, events, marathonDistances, rangoliCategories, streetPlayLevels, requiresTeamName, genders, bloodGroups, tshirtSizes } from './events.js';
 
 function isText(value, maxLength) {
   return typeof value === 'string' && value.trim().length > 0 && value.trim().length <= maxLength;
@@ -38,8 +38,14 @@ export function validateRegistration(data, today = new Intl.DateTimeFormat('en-C
   if (emailError) return emailError;
   if (data.event === 'marathon' && !marathonDistances.includes(data.eventOption)) return 'Select a marathon distance.';
   if (data.event === 'rangoli' && !rangoliCategories.includes(data.eventOption)) return 'Select a rangoli category.';
-  if (data.event === 'street-play' && containsNull(data.collegeName)) return 'Remove unsupported characters from the college name by retyping it.';
-  if (data.event === 'street-play' && !isText(data.collegeName, 150)) return 'Enter the college name.';
+  if (data.event === 'street-play-state' && !streetPlayLevels.includes(data.eventOption)) return 'Select a Street Play level.';
+  const intercollege = data.event === 'street-play-state' && data.eventOption === 'Intercollege';
+  const collegePlay = data.event === 'street-play' || intercollege;
+  if (intercollege && !constituencies.includes(data.collegeConstituency)) return 'Select the college constituency.';
+  if (collegePlay && containsNull(data.collegeName)) return 'Remove unsupported characters from the college name by retyping it.';
+  if (collegePlay && !isText(data.collegeName, 150)) return 'Enter the college name.';
+  if (data.event === 'reel-making' && containsNull(data.socialHandle)) return 'Remove unsupported characters from the social media handle by retyping it.';
+  if (data.event === 'reel-making' && !isText(data.socialHandle, 100)) return 'Enter a social media handle.';
   const captainConstituency = data.participants[0]?.constituency;
 
   for (const [index, person] of data.participants.entries()) {
@@ -48,20 +54,20 @@ export function validateRegistration(data, today = new Intl.DateTimeFormat('en-C
     if (containsNull(person.fullName)) return `${label}: remove unsupported characters from the full name by retyping it.`;
     const age = ageOnDate(person.dateOfBirth, today);
     if (age === null) return `${label}: enter a valid date of birth.`;
-    if (data.event !== 'street-play' && data.event !== 'marathon' && age < 16) return `${label}: participants must be at least 16 years old.`;
+    if (data.event !== 'street-play' && data.event !== 'street-play-state' && data.event !== 'marathon' && age < 16) return `${label}: participants must be at least 16 years old.`;
     if (!genders.includes(person.gender)) return `${label}: select a gender.`;
     if (event.gender && person.gender !== event.gender) return `${label}: gender must match the selected event category.`;
-    if (!constituencies.includes(person.constituency)) return `${label}: select a constituency.`;
-    if (event.max > 1 && data.event !== 'street-play' && person.constituency !== captainConstituency) return `${label}: the team must belong to the same constituency.`;
+    if (!intercollege && !constituencies.includes(person.constituency)) return `${label}: select a constituency.`;
+    if (event.max > 1 && data.event !== 'street-play' && !intercollege && person.constituency !== captainConstituency) return `${label}: the team must belong to the same constituency.`;
     if (typeof person.phone !== 'string' || !/^\+?[0-9 ()-]{7,20}$/.test(person.phone) || person.phone.replace(/\D/g, '').length < 7 || person.phone.replace(/\D/g, '').length > 15) return `${label}: enter a valid phone number.`;
     if (!bloodGroups.includes(person.bloodGroup)) return `${label}: select a blood group or Unknown.`;
     if (!tshirtSizes.includes(person.tshirtSize)) return `${label}: select a T-shirt size.`;
-    if (data.event === 'street-play') {
+    if (collegePlay) {
       if (containsNull(person.collegeId)) return `${label}: remove unsupported characters from the college ID number by retyping it.`;
       if (!isText(person.collegeId, 50)) return `${label}: enter a college ID number.`;
     }
     if (age < 18) {
-      if (data.event !== 'street-play' && (typeof person.aadhaar !== 'string' || !/^\d{12}$/.test(person.aadhaar.replace(/\s/g, '')))) return `${label}: enter a 12-digit Aadhaar number.`;
+      if (!collegePlay && (typeof person.aadhaar !== 'string' || !/^\d{12}$/.test(person.aadhaar.replace(/\s/g, '')))) return `${label}: enter a 12-digit Aadhaar number.`;
       if (containsNull(person.parentEpic)) return `${label}: remove unsupported characters from the parent's EPIC number by retyping it.`;
       if (!isText(person.parentEpic, 50)) return `${label}: enter a parent's EPIC number.`;
     } else {
@@ -77,6 +83,8 @@ export function sanitizedRegistration(data, today) {
   const validationError = validateRegistration(data, today);
   if (validationError) return { error: validationError };
   const event = events[data.event];
+  const intercollege = data.event === 'street-play-state' && data.eventOption === 'Intercollege';
+  const collegePlay = data.event === 'street-play' || intercollege;
   const participants = data.participants.map((person) => {
     const age = ageOnDate(person.dateOfBirth, today || new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()));
     const result = {
@@ -84,14 +92,14 @@ export function sanitizedRegistration(data, today) {
       dateOfBirth: person.dateOfBirth,
       gender: person.gender,
       phone: person.phone.trim(),
-      constituency: person.constituency,
       bloodGroup: person.bloodGroup,
       tshirtSize: person.tshirtSize
     };
+    if (!intercollege) result.constituency = person.constituency;
     if (data.event === 'badminton') result.ageCategory = age <= 30 ? '16–30' : age <= 50 ? '31–50' : '51 and above';
-    if (data.event === 'street-play') result.collegeId = person.collegeId.trim();
+    if (collegePlay) result.collegeId = person.collegeId.trim();
     if (age < 18) {
-      if (data.event !== 'street-play') result.aadhaar = person.aadhaar.replace(/\s/g, '');
+      if (!collegePlay) result.aadhaar = person.aadhaar.replace(/\s/g, '');
       result.parentEpic = person.parentEpic.trim();
     } else if (age >= 18) result.epic = person.epic.trim();
     return result;
@@ -99,7 +107,9 @@ export function sanitizedRegistration(data, today) {
   const result = { category: event.category, event: data.event, participants, consent: true };
   if (requiresTeamName(event)) result.teamName = data.teamName.trim();
   if (data.email) result.email = data.email.trim();
-  if (data.event === 'street-play') result.collegeName = data.collegeName.trim();
-  if (data.event === 'marathon' || data.event === 'rangoli') result.eventOption = data.eventOption;
+  if (collegePlay) result.collegeName = data.collegeName.trim();
+  if (intercollege) result.collegeConstituency = data.collegeConstituency;
+  if (data.event === 'reel-making') result.socialHandle = data.socialHandle.trim();
+  if (data.event === 'marathon' || data.event === 'rangoli' || data.event === 'street-play-state') result.eventOption = data.eventOption;
   return { data: result };
 }

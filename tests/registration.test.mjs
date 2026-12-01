@@ -1,15 +1,17 @@
-import test from 'node:test';
+import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const asModule = (source) => `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
 const eventsUrl = asModule(await readFile(new URL('../public/register/events.js', import.meta.url), 'utf8'));
+const { registrationEvents } = await import(eventsUrl);
 const validationSource = (await readFile(new URL('../public/register/validation.js', import.meta.url), 'utf8'))
   .replace("'./events.js'", `'${eventsUrl}'`);
 const validationUrl = asModule(validationSource);
 const { validateRegistration, sanitizedRegistration } = await import(validationUrl);
 const handlerSource = (await readFile(new URL('../functions/api/registrations.js', import.meta.url), 'utf8'))
-  .replace("'../../public/register/validation.js'", `'${validationUrl}'`);
+  .replace("'../../public/register/validation.js'", `'${validationUrl}'`)
+  .replace("'../../public/register/events.js'", `'${eventsUrl}'`);
 const { onRequestPost } = await import(asModule(handlerSource));
 const configSource = await readFile(new URL('../functions/api/turnstile-config.js', import.meta.url), 'utf8');
 const { onRequestGet: getTurnstileConfig } = await import(asModule(configSource));
@@ -17,6 +19,9 @@ const statusSource = (await readFile(new URL('../functions/api/event-status.js',
   .replace("'../../public/register/events.js'", `'${eventsUrl}'`);
 const { onRequestGet: getEventStatus } = await import(asModule(statusSource));
 const env = { SUPABASE_URL: 'https://database.example.test', SUPABASE_SECRET_KEY: 'test-secret', TURNSTILE_SITE_KEY: 'test-site-key', TURNSTILE_SECRET_KEY: 'test-turnstile-secret' };
+const registrationTime = Date.parse('2026-12-01T10:00:00+05:30');
+test.before(() => mock.method(Date, 'now', () => registrationTime));
+test.after(() => mock.restoreAll());
 
 const adult = {
   fullName: 'Test Participant',
@@ -31,6 +36,10 @@ const adult = {
 
 function registration(overrides = {}) {
   return { category: 'Sports', event: 'marathon', eventOption: '5 KM Run', participants: [{ ...adult }], consent: true, ...overrides };
+}
+
+function activeRegistration(overrides = {}) {
+  return registration({ event: 'yogasana', eventOption: '', ...overrides });
 }
 
 const teamEvents = [
@@ -52,9 +61,17 @@ function teamRegistration(event, count) {
     event: event.event,
     teamName: 'Synthetic team',
     collegeName: 'Synthetic college',
+    eventOption: event.event === 'street-play-state' ? 'Intercollege' : '',
+    collegeConstituency: 'Panaji',
     participants: Array.from({ length: count }, (_, index) => ({ ...person, fullName: `Test participant ${index + 1}`, epic: `TEST${index + 1}` }))
   });
 }
+
+const activeTeamEvents = [
+  { event: 'cricket-women', category: 'Sports', min: 11, max: 15, gender: 'Female' },
+  { event: 'volleyball-women', category: 'Sports', min: 6, max: 12, gender: 'Female' },
+  { event: 'street-play-state', category: 'Cultural', min: 8, max: 15 }
+];
 
 for (const event of teamEvents) {
   test(`${event.event} validates team boundaries and participant eligibility`, () => {
@@ -126,7 +143,7 @@ test('the endpoint rejects incomplete teams before verification or storage', asy
   const originalFetch = globalThis.fetch;
   try {
     globalThis.fetch = () => { throw new Error('Invalid teams must not reach verification or storage'); };
-    for (const event of teamEvents) {
+    for (const event of activeTeamEvents) {
       const data = teamRegistration(event, event.min - 1);
       const request = new Request('https://example.test/api/registrations', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -153,7 +170,7 @@ test('all team events send every sanitized participant to storage after verifica
       saved.push(JSON.parse(options.body));
       return new Response(null, { status: 201 });
     };
-    for (const event of teamEvents) {
+    for (const event of activeTeamEvents) {
       const data = teamRegistration(event, event.max);
       const currentYear = Number(new Intl.DateTimeFormat('en', { timeZone: 'Asia/Kolkata', year: 'numeric' }).format(new Date()));
       Object.assign(data.participants[1], { dateOfBirth: `${currentYear - 16}-01-01`, aadhaar: '123456789012', parentEpic: ' PARENT1 ' });
@@ -169,18 +186,59 @@ test('all team events send every sanitized participant to storage after verifica
       assert.deepEqual(row.details.participants.map((person) => person.fullName), data.participants.map((person) => person.fullName));
       assert.equal(row.details.participants[0].epic, 'TEST1');
       assert.equal(row.details.teamName, 'Synthetic team');
-      if (event.event === 'street-play') {
+      if (event.event === 'street-play-state') {
         assert.equal(row.details.collegeName, 'Synthetic college');
         assert.ok(row.details.participants.every((person) => person.collegeId === 'COLLEGE1'));
       }
       assert.equal(row.details.participants[1].parentEpic, 'PARENT1');
       assert.equal(Object.hasOwn(row.details.participants[1], 'epic'), false);
-      assert.equal(Object.hasOwn(row.details.participants[1], 'aadhaar'), event.event !== 'street-play');
+      assert.equal(Object.hasOwn(row.details.participants[1], 'aadhaar'), event.event !== 'street-play-state');
       assert.equal(Object.hasOwn(row.details, 'turnstileToken'), false);
     }
-    assert.equal(saved.length, teamEvents.length);
+    assert.equal(saved.length, activeTeamEvents.length);
   } finally {
     globalThis.fetch = originalFetch;
+  }
+});
+
+test('state Street Play distinguishes college and group details', () => {
+  const event = activeTeamEvents.find((item) => item.event === 'street-play-state');
+  const college = teamRegistration(event, 8);
+  assert.equal(validateRegistration(college, '2026-11-16'), null);
+  assert.match(validateRegistration({ ...college, eventOption: '' }, '2026-11-16'), /level/);
+  assert.match(validateRegistration({ ...college, collegeConstituency: '' }, '2026-11-16'), /college constituency/);
+  assert.match(validateRegistration({ ...college, collegeName: '' }, '2026-11-16'), /college name/);
+  assert.match(validateRegistration({ ...college, participants: college.participants.map((p) => ({ ...p, collegeId: '' })) }, '2026-11-16'), /college ID/);
+  const cleanCollege = sanitizedRegistration(college, '2026-11-16').data;
+  assert.equal(cleanCollege.collegeConstituency, 'Panaji');
+  assert.ok(cleanCollege.participants.every((p) => !Object.hasOwn(p, 'constituency')));
+  const group = { ...college, eventOption: 'Group', participants: college.participants.map((p) => ({ ...p, collegeId: '' })) };
+  assert.equal(validateRegistration(group, '2026-11-16'), null);
+  group.participants[1].constituency = 'Margao';
+  assert.match(validateRegistration(group, '2026-11-16'), /same constituency/);
+  group.participants[1].constituency = 'Panaji';
+  const cleanGroup = sanitizedRegistration(group, '2026-11-16').data;
+  assert.equal(Object.hasOwn(cleanGroup, 'collegeName'), false);
+  assert.ok(cleanGroup.participants.every((p) => !Object.hasOwn(p, 'collegeId')));
+});
+
+test('women teams enforce size and gender, and new individual events require their fields', () => {
+  for (const event of activeTeamEvents.filter((item) => item.gender)) {
+    const data = teamRegistration(event, event.min);
+    assert.equal(validateRegistration(data, '2026-11-16'), null);
+    assert.match(validateRegistration(teamRegistration(event, event.min - 1), '2026-11-16'), /participant/);
+    data.participants[1].gender = 'Male';
+    assert.match(validateRegistration(data, '2026-11-16'), /gender must match/);
+  }
+  for (const event of ['yogasana', 'short-film', 'reel-making']) {
+    const data = activeRegistration({ event, category: event === 'yogasana' ? 'Sports' : 'Cultural', socialHandle: ' @example ' });
+    assert.equal(validateRegistration(data, '2026-11-16'), null);
+    assert.match(validateRegistration({ ...data, participants: [{ ...adult, dateOfBirth: '2011-01-01' }] }, '2026-11-16'), /at least 16/);
+    if (event === 'reel-making') {
+      assert.match(validateRegistration({ ...data, socialHandle: '' }, '2026-11-16'), /social media handle/);
+      assert.match(validateRegistration({ ...data, socialHandle: 'bad\0handle' }, '2026-11-16'), /unsupported characters/);
+      assert.equal(sanitizedRegistration(data, '2026-11-16').data.socialHandle, '@example');
+    }
   }
 });
 
@@ -207,7 +265,7 @@ test('allows one or two Rangoli participants in either category without a team n
   assert.match(validateRegistration({ ...pair, participants: [{ ...adult }, { ...adult, epic: '' }] }, '2026-11-16'), /Participant 2: enter an EPIC/);
 });
 
-test('the endpoint stores both Rangoli participants and the selected category', async (t) => {
+test('the endpoint rejects old event registrations', async (t) => {
   let saved;
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     if (url === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
@@ -225,11 +283,8 @@ test('the endpoint stores both Rangoli participants and the selected category', 
     body: JSON.stringify({ ...data, turnstileToken: 'test-token' })
   });
   const response = await onRequestPost({ request, env });
-  assert.equal(response.status, 201);
-  assert.equal(saved.details.eventOption, 'Creative (Portrait)');
-  assert.equal(saved.details.participants.length, 2);
-  assert.equal(saved.details.participants[1].fullName, 'Second participant');
-  assert.equal(Object.hasOwn(saved.details, 'teamName'), false);
+  assert.equal(response.status, 400);
+  assert.equal(saved, undefined);
 });
 
 test('email is optional and requires the same complete format for all registrations', () => {
@@ -338,61 +393,81 @@ test('exposes only the public verification key when configured', async () => {
 test('event status returns open or closed and fails closed on invalid or unavailable settings', async () => {
   const originalFetch = globalThis.fetch;
   const request = (event) => new Request(`https://example.test/api/event-status?event=${encodeURIComponent(event)}`);
+  const row = (changes = {}) => ({ event: 'cricket-women', registration_open: true, registration_deadline: null, ...changes });
+  const serverTime = new Date(registrationTime).toISOString();
   try {
     globalThis.fetch = async (url, options) => {
       const parsed = new URL(url);
       assert.equal(parsed.pathname, '/rest/v1/cm_trophy_event_settings');
-      assert.equal(parsed.searchParams.get('event'), 'eq.cricket');
+      assert.equal(parsed.searchParams.get('event'), 'eq.cricket-women');
       assert.equal(options.headers.apikey, 'test-secret');
       assert.equal(options.cache, 'no-store');
-      return Response.json([{ registration_open: true }]);
+      return Response.json([row()]);
     };
-    const open = await getEventStatus({ request: request('cricket'), env });
-    assert.deepEqual(await open.json(), { open: true });
+    const open = await getEventStatus({ request: request('cricket-women'), env });
+    assert.deepEqual(await open.json(), { open: true, closesAt: null, serverTime });
     assert.equal(open.headers.get('Cache-Control'), 'no-store');
-    globalThis.fetch = async () => Response.json([{ registration_open: false }]);
-    assert.deepEqual(await (await getEventStatus({ request: request('cricket'), env })).json(), { open: false });
+    globalThis.fetch = async () => Response.json([row({ registration_open: false })]);
+    assert.deepEqual(await (await getEventStatus({ request: request('cricket-women'), env })).json(), { open: false, closesAt: null, serverTime });
+    for (const [offset, expected] of [[-1, false], [0, false], [1, true]]) {
+      const deadline = new Date(registrationTime + offset).toISOString();
+      globalThis.fetch = async () => Response.json([row({ registration_deadline: deadline })]);
+      assert.deepEqual(await (await getEventStatus({ request: request('cricket-women'), env })).json(), {
+        open: expected, closesAt: deadline, serverTime
+      });
+    }
     assert.equal((await getEventStatus({ request: request('__proto__'), env })).status, 400);
-    assert.equal((await getEventStatus({ request: request('cricket'), env: {} })).status, 503);
-    for (const result of [[], [{ registration_open: 'false' }], [{ registration_open: true }, { registration_open: false }]]) {
+    assert.equal((await getEventStatus({ request: request('cricket'), env })).status, 400);
+    assert.equal((await getEventStatus({ request: request('cricket-women'), env: {} })).status, 503);
+    for (const result of [[], [row({ registration_open: 'false' })], [row({ registration_deadline: 'invalid' })], [{ event: 'cricket-women', registration_open: true }], [row(), row()]]) {
       globalThis.fetch = async () => Response.json(result);
-      assert.equal((await getEventStatus({ request: request('cricket'), env })).status, 503);
+      assert.equal((await getEventStatus({ request: request('cricket-women'), env })).status, 503);
     }
     globalThis.fetch = async () => new Response(null, { status: 500 });
-    assert.equal((await getEventStatus({ request: request('cricket'), env })).status, 503);
+    assert.equal((await getEventStatus({ request: request('cricket-women'), env })).status, 503);
     globalThis.fetch = async () => { throw new Error('Network error'); };
-    assert.equal((await getEventStatus({ request: request('cricket'), env })).status, 503);
+    assert.equal((await getEventStatus({ request: request('cricket-women'), env })).status, 503);
   } finally {
     globalThis.fetch = originalFetch;
   }
 });
 
-test('submission reports a closed event or missing setting without a registration number', async () => {
+test('summary availability reflects all active events and fails closed if any setting is missing', async (t) => {
+  const rows = registrationEvents.map((event) => ({ event, registration_open: false, registration_deadline: null }));
+  const fetchMock = t.mock.method(globalThis, 'fetch', async () => Response.json(rows));
+  const request = new Request('https://example.test/api/event-status');
+  const serverTime = new Date(registrationTime).toISOString();
+  const result = async () => (await getEventStatus({ request, env })).json();
+  assert.deepEqual(await result(), { open: false, nextChangeAt: null, serverTime });
+  rows[0].registration_open = true;
+  rows[0].registration_deadline = new Date(registrationTime + 10000).toISOString();
+  rows[1].registration_open = true;
+  rows[1].registration_deadline = new Date(registrationTime + 5000).toISOString();
+  assert.deepEqual(await result(), { open: true, nextChangeAt: rows[1].registration_deadline, serverTime });
+  rows[1].registration_deadline = null;
+  assert.deepEqual(await result(), { open: true, nextChangeAt: rows[0].registration_deadline, serverTime });
+  rows.pop();
+  assert.equal((await getEventStatus({ request, env })).status, 503);
+  assert.ok(fetchMock.mock.calls[0].arguments[0].includes('in.'));
+});
+
+test('submission reports database failures without a registration number', async () => {
   const originalFetch = globalThis.fetch;
   const request = () => new Request('https://example.test/api/registrations', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...registration(), turnstileToken: 'test-token' })
+    body: JSON.stringify({ ...activeRegistration(), turnstileToken: 'test-token' })
   });
   try {
-    for (const [status, code, message] of [
-      [409, 'PT409', /not open now/],
-      [503, 'PT503', /temporarily unavailable/]
-    ]) {
+    for (const status of [409, 503]) {
       globalThis.fetch = async (url) => url === 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
         ? Response.json({ success: true, hostname: 'example.test', action: 'registration' })
-        : Response.json({ code }, { status });
+        : new Response(null, { status });
       const result = await onRequestPost({ request: request(), env });
-      assert.equal(result.status, status);
+      assert.equal(result.status, 502);
       const body = await result.json();
-      assert.match(body.error, message);
+      assert.match(body.error, /status is unknown/);
       assert.equal(Object.hasOwn(body, 'registrationNumber'), false);
     }
-    globalThis.fetch = async (url) => url === 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
-      ? Response.json({ success: true, hostname: 'example.test', action: 'registration' })
-      : Response.json({ code: '23505' }, { status: 409 });
-    const conflict = await onRequestPost({ request: request(), env });
-    assert.equal(conflict.status, 502);
-    assert.match((await conflict.json()).error, /status is unknown/);
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -402,7 +477,7 @@ test('rejects missing, invalid and unavailable security checks without writing',
   const originalFetch = globalThis.fetch;
   const request = (token) => new Request('https://example.test/api/registrations', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...registration(), turnstileToken: token })
+    body: JSON.stringify({ ...activeRegistration(), turnstileToken: token })
   });
   try {
     globalThis.fetch = async () => { throw new Error('Unexpected request'); };
@@ -430,7 +505,7 @@ test('rejects missing, invalid and unavailable security checks without writing',
 
 test('endpoint returns a number only after successful storage', async () => {
   const originalFetch = globalThis.fetch;
-  const request = () => new Request('https://example.test/api/registrations', { method: 'POST', headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '192.0.2.1' }, body: JSON.stringify({ ...registration(), turnstileToken: 'test-token' }) });
+  const request = () => new Request('https://example.test/api/registrations', { method: 'POST', headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '192.0.2.1' }, body: JSON.stringify({ ...activeRegistration(), turnstileToken: 'test-token' }) });
   try {
     globalThis.fetch = async (url, options) => {
       if (url === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
