@@ -8,7 +8,8 @@ function response(status, data) {
 }
 
 export async function onRequestGet({ request, env }) {
-  const event = new URL(request.url).searchParams.get('event');
+  const requestedEvent = new URL(request.url).searchParams.get('event');
+  const event = requestedEvent === 'street-play-state' ? 'street-play' : requestedEvent;
   if (event !== null && !registrationEvents.includes(event)) return response(400, { error: 'Select an event.' });
   if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) {
     console.error('Registration availability is not configured.');

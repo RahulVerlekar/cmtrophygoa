@@ -21,11 +21,13 @@ To open or close an event without a deployment, edit its `registration_open` val
 ```sql
 update public.cm_trophy_event_settings
 set registration_deadline = '2026-12-10 23:59:00+05:30'::timestamptz
-where event = 'street-play-state';
+where event = 'street-play';
 -- Set registration_deadline = NULL to remove the deadline.
 ```
 
-The form checks the selected event before collecting details and again before submitting. The deadline and open/closed setting are enforced only by the form; direct API submissions can bypass them. The homepage, form and relevant rules pages refresh availability up to once per minute and at the known deadline; reload to see changes sooner. Dates displayed on the site use IST. Original rule sheets may show outdated dates; the current setting takes precedence. Existing registrations are unaffected. Old event submissions are rejected by the API.
+The form checks the selected event before collecting details and again before submitting. The deadline and open/closed setting are enforced only by the form; direct API submissions can bypass them. The homepage, form and relevant rules pages refresh availability up to once per minute and at the known deadline; reload to see changes sooner. Dates displayed on the site use IST. Original rule sheets may show outdated dates; the current setting takes precedence. Existing registrations are unaffected. Other old event submissions are rejected by the API.
+
+New Street Play registrations use the original `street-play` event, including both levels. Earlier `street-play-state` records remain unchanged and appear separately in event-specific reports. Ensure the `street-play` setting is open and has the desired deadline before deploying. Forms from the previous release are redirected to the `street-play` setting and save new entries under that event.
 
 To produce one constituency sheet per constituency (one row per registration, using the primary participant), run `node scripts/generate-constituency-sheets.mjs <export.csv> <output-directory>` with the same registrations CSV export used for the Google Sheets sync. It writes `<Constituency>.csv` files with the columns Event, Constituency, Team Name, Full Name, Phone, Gender and Age Category / Event Option.
 

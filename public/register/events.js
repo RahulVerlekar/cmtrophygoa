@@ -19,11 +19,11 @@ export const events = {
   fugdi: { name: 'Fugdi', category: 'Cultural', min: 10, max: 14 },
   'ghumat-aarti-men': { name: "Ghumat Aarti (Men)", category: 'Cultural', rules: 'ghumat-aarti', gender: 'Male', min: 8, max: 12 },
   'ghumat-aarti-women': { name: "Ghumat Aarti (Women)", category: 'Cultural', rules: 'ghumat-aarti', gender: 'Female', min: 8, max: 12 },
-  'street-play': { name: 'Street Play (Inter-collegiate)', category: 'Cultural', min: 8, max: 15 },
+  'street-play': { name: 'Street Play', category: 'Cultural', min: 8, max: 15 },
   'solo-singing': { name: 'Solo Singing', category: 'Cultural', min: 1, max: 1 },
   rangoli: { name: 'Rangoli', category: 'Cultural', min: 1, max: 2, teamNameRequired: false },
   painting: { name: 'Painting', category: 'Cultural', min: 1, max: 1 },
-  'street-play-state': { name: 'Street Play', category: 'Cultural', rules: 'street-play-state', min: 8, max: 15 },
+  'street-play-state': { name: 'Street Play (earlier state-level entries)', category: 'Cultural', min: 8, max: 15 },
   'volleyball-women': { name: 'Volleyball (Women)', category: 'Sports', rules: 'volleyball-women', gender: 'Female', min: 6, max: 12 },
   'cricket-women': { name: 'Cricket (Women)', category: 'Sports', rules: 'cricket-women', gender: 'Female', min: 11, max: 15 },
   yogasana: { name: 'Yogasana', category: 'Sports', min: 1, max: 1, rulesPending: true },
@@ -31,7 +31,7 @@ export const events = {
   'reel-making': { name: 'Reel Making contest', category: 'Cultural', min: 1, max: 1, rulesPending: true }
 };
 
-export const registrationEvents = ['street-play-state', 'volleyball-women', 'cricket-women', 'yogasana', 'short-film', 'reel-making'];
+export const registrationEvents = ['street-play', 'volleyball-women', 'cricket-women', 'yogasana', 'short-film', 'reel-making'];
 export const streetPlayLevels = ['Intercollege', 'Group'];
 export const marathonDistances = ['5 KM Run', '10 KM Run', '21 KM Half Marathon'];
 export const rangoliCategories = ['Traditional - Sanskar Bharti', 'Creative (Portrait)'];

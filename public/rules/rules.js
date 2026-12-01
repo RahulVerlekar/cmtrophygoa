@@ -11,11 +11,10 @@ const events = {
   'ghumat-aarti': { title: 'Ghumat Aarti', pages: [14, 15, 16, 17] },
   'group-dance': { title: 'Group Dance', pages: [18, 19] },
   fugdi: { title: 'Fugdi', pages: [20] },
-  'street-play': { title: 'Street Play', pages: [21] },
+  'street-play': { title: 'Street Play', pages: [21], notice: 'These reference rules apply to both levels. For Group, participants must belong to the same constituency and do not need a college ID; the college-only requirements on the sheet apply only to Intercollege. The current registration deadline below replaces the date on the sheet.' },
   'solo-singing': { title: 'Solo Singing', pages: [22, 23] },
   painting: { title: 'Painting', pages: [24, 25] },
   rangoli: { title: 'Rangoli', pages: [26, 27] },
-  'street-play-state': { title: 'Street Play', pages: [21], notice: 'These reference rules apply to both levels. For Group, participants must belong to the same constituency and do not need a college ID; the college-only requirements on the sheet apply only to Intercollege. The current registration deadline below replaces the date on the sheet.' },
   'cricket-women': { title: 'Cricket (Women)', pages: [2, 3], notice: 'These reference rules apply to the women’s event, despite the men’s heading on the original sheet. The current registration deadline below replaces the date on the sheet.' },
   'volleyball-women': { title: 'Volleyball (Women)', pages: [8, 9], notice: 'These reference rules apply to the women’s event, despite the men’s heading on the original sheets. The current registration deadline below replaces the date on the sheets.' },
   yogasana: { title: 'Yogasana', pages: [], notice: 'Rules coming soon.' },
@@ -24,7 +23,8 @@ const events = {
 };
 
 const params = new URLSearchParams(window.location.search);
-const eventName = params.get('event');
+const requestedEvent = params.get('event');
+const eventName = requestedEvent === 'street-play-state' ? 'street-play' : requestedEvent;
 const event = Object.hasOwn(events, eventName) ? events[eventName] : null;
 const message = document.querySelector('#rules-message');
 const homeLink = document.querySelector('#home-link');

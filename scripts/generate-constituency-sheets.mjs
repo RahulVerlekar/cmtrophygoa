@@ -54,7 +54,7 @@ export function constituencySheets(csv) {
       throw new Error(`CSV row ${rowNumber} has invalid details JSON.`);
     }
     const person = Array.isArray(details?.participants) ? details.participants[0] : null;
-    const constituency = event === 'street-play-state' && details.eventOption === 'Intercollege'
+    const constituency = (event === 'street-play' || event === 'street-play-state') && details.eventOption === 'Intercollege'
       ? text(details.collegeConstituency) : text(person?.constituency);
     if (!person || typeof person !== 'object' || !constituency) {
       throw new Error(`CSV row ${rowNumber} has no primary participant with a constituency.`);

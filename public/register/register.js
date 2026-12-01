@@ -162,7 +162,7 @@ function fillOptions(select, values, placeholder) {
 
 function updateIdentification(fieldset) {
   const age = ageOnDate(fieldset.querySelector('[name="dateOfBirth"]').value, today());
-  const collegePlay = eventSelect.value === 'street-play-state' && eventOption.value === 'Intercollege';
+  const collegePlay = eventSelect.value === 'street-play' && eventOption.value === 'Intercollege';
   const groups = [
     ['.epic-field', age !== null && age >= 18],
     ['.aadhaar-field', !collegePlay && age !== null && age < 18],
@@ -223,7 +223,7 @@ function updateRoster() {
 
 function configureEvent() {
   const event = events[eventSelect.value];
-  const isStreetPlay = eventSelect.value === 'street-play-state';
+  const isStreetPlay = eventSelect.value === 'street-play';
   if (configuredEvent !== eventSelect.value) {
     fillOptions(eventOption, isStreetPlay ? streetPlayLevels : [], 'Select a level');
   }
@@ -261,7 +261,7 @@ function configureEvent() {
 function collectPerson(fieldset) {
   const person = {};
   fieldset.querySelectorAll('[name]').forEach((input) => { person[input.name] = input.value; });
-  if (!(eventSelect.value === 'street-play-state' && eventOption.value === 'Intercollege')) person.constituency = registrationConstituency.value;
+  if (!(eventSelect.value === 'street-play' && eventOption.value === 'Intercollege')) person.constituency = registrationConstituency.value;
   if (events[eventSelect.value]?.gender) person.gender = events[eventSelect.value].gender;
   return person;
 }
@@ -271,10 +271,10 @@ function collectRegistration(confirmed = false) {
   return {
     category: event?.category,
     event: eventSelect.value,
-    eventOption: eventSelect.value === 'street-play-state' ? eventOption.value : '',
+    eventOption: eventSelect.value === 'street-play' ? eventOption.value : '',
     teamName: event && requiresTeamName(event) ? document.querySelector('#team-name').value : '',
-    collegeName: eventSelect.value === 'street-play-state' && eventOption.value === 'Intercollege' ? document.querySelector('#college-name').value : '',
-    collegeConstituency: eventSelect.value === 'street-play-state' && eventOption.value === 'Intercollege' ? registrationConstituency.value : '',
+    collegeName: eventSelect.value === 'street-play' && eventOption.value === 'Intercollege' ? document.querySelector('#college-name').value : '',
+    collegeConstituency: eventSelect.value === 'street-play' && eventOption.value === 'Intercollege' ? registrationConstituency.value : '',
     socialHandle: eventSelect.value === 'reel-making' ? document.querySelector('#social-handle').value : '',
     email: document.querySelector('#email').value,
     participants: [...primary.querySelectorAll('.participant'), ...roster.querySelectorAll('.participant')].map(collectPerson),

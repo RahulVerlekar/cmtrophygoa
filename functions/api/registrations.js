@@ -48,6 +48,7 @@ export async function onRequestPost({ request, env }) {
     if (!(error instanceof SyntaxError)) throw error;
     return response(400, { error: 'Invalid registration data.' });
   }
+  if (input?.event === 'street-play-state') input.event = 'street-play';
   const result = sanitizedRegistration(input);
   if (result.error) return response(400, { error: result.error });
   if (!registrationEvents.includes(result.data.event)) return response(400, { error: 'Registration for the selected event is not open now.' });

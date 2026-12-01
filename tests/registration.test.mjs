@@ -50,8 +50,7 @@ const teamEvents = [
   { event: 'group-dance', category: 'Cultural', min: 6, max: 10 },
   { event: 'fugdi', category: 'Cultural', min: 10, max: 14 },
   { event: 'ghumat-aarti-men', category: 'Cultural', min: 8, max: 12, gender: 'Male' },
-  { event: 'ghumat-aarti-women', category: 'Cultural', min: 8, max: 12, gender: 'Female' },
-  { event: 'street-play', category: 'Cultural', min: 8, max: 15 }
+  { event: 'ghumat-aarti-women', category: 'Cultural', min: 8, max: 12, gender: 'Female' }
 ];
 
 function teamRegistration(event, count) {
@@ -61,7 +60,7 @@ function teamRegistration(event, count) {
     event: event.event,
     teamName: 'Synthetic team',
     collegeName: 'Synthetic college',
-    eventOption: event.event === 'street-play-state' ? 'Intercollege' : '',
+    eventOption: event.event === 'street-play' ? 'Intercollege' : '',
     collegeConstituency: 'Panaji',
     participants: Array.from({ length: count }, (_, index) => ({ ...person, fullName: `Test participant ${index + 1}`, epic: `TEST${index + 1}` }))
   });
@@ -70,7 +69,7 @@ function teamRegistration(event, count) {
 const activeTeamEvents = [
   { event: 'cricket-women', category: 'Sports', min: 11, max: 15, gender: 'Female' },
   { event: 'volleyball-women', category: 'Sports', min: 6, max: 12, gender: 'Female' },
-  { event: 'street-play-state', category: 'Cultural', min: 8, max: 15 }
+  { event: 'street-play', category: 'Cultural', min: 8, max: 15 }
 ];
 
 for (const event of teamEvents) {
@@ -186,13 +185,13 @@ test('all team events send every sanitized participant to storage after verifica
       assert.deepEqual(row.details.participants.map((person) => person.fullName), data.participants.map((person) => person.fullName));
       assert.equal(row.details.participants[0].epic, 'TEST1');
       assert.equal(row.details.teamName, 'Synthetic team');
-      if (event.event === 'street-play-state') {
+      if (event.event === 'street-play') {
         assert.equal(row.details.collegeName, 'Synthetic college');
         assert.ok(row.details.participants.every((person) => person.collegeId === 'COLLEGE1'));
       }
       assert.equal(row.details.participants[1].parentEpic, 'PARENT1');
       assert.equal(Object.hasOwn(row.details.participants[1], 'epic'), false);
-      assert.equal(Object.hasOwn(row.details.participants[1], 'aadhaar'), event.event !== 'street-play-state');
+      assert.equal(Object.hasOwn(row.details.participants[1], 'aadhaar'), event.event !== 'street-play');
       assert.equal(Object.hasOwn(row.details, 'turnstileToken'), false);
     }
     assert.equal(saved.length, activeTeamEvents.length);
@@ -201,8 +200,8 @@ test('all team events send every sanitized participant to storage after verifica
   }
 });
 
-test('state Street Play distinguishes college and group details', () => {
-  const event = activeTeamEvents.find((item) => item.event === 'street-play-state');
+test('Street Play distinguishes college and group details under the original event', () => {
+  const event = activeTeamEvents.find((item) => item.event === 'street-play');
   const college = teamRegistration(event, 8);
   assert.equal(validateRegistration(college, '2026-11-16'), null);
   assert.match(validateRegistration({ ...college, eventOption: '' }, '2026-11-16'), /level/);
@@ -220,6 +219,27 @@ test('state Street Play distinguishes college and group details', () => {
   const cleanGroup = sanitizedRegistration(group, '2026-11-16').data;
   assert.equal(Object.hasOwn(cleanGroup, 'collegeName'), false);
   assert.ok(cleanGroup.participants.every((p) => !Object.hasOwn(p, 'collegeId')));
+});
+
+test('previously loaded Street Play forms save to the original event', async (t) => {
+  const street = activeTeamEvents.find((item) => item.event === 'street-play');
+  const data = { ...teamRegistration(street, 8), event: 'street-play-state' };
+  let saved;
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    if (url === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
+      return Response.json({ success: true, hostname: 'example.test', action: 'registration' });
+    }
+    saved = JSON.parse(options.body);
+    return new Response(null, { status: 201 });
+  });
+  const request = new Request('https://example.test/api/registrations', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...data, turnstileToken: 'test-token' })
+  });
+  assert.equal((await onRequestPost({ request, env })).status, 201);
+  assert.equal(saved.event, 'street-play');
+  assert.equal(saved.details.event, 'street-play');
+  assert.equal(saved.details.eventOption, 'Intercollege');
 });
 
 test('women teams enforce size and gender, and new individual events require their fields', () => {
@@ -297,7 +317,7 @@ test('email is optional and requires the same complete format for all registrati
 });
 
 test('rejects null characters in saved free-text fields', () => {
-  const streetEvent = teamEvents.find((event) => event.event === 'street-play');
+  const streetEvent = activeTeamEvents.find((event) => event.event === 'street-play');
   const cases = [
     { data: registration({ email: 'person\0@example.com' }), message: /email address/ },
     { data: registration({ participants: [{ ...adult, fullName: 'Test\0Name' }] }), message: /Primary participant:.*full name/ },
@@ -351,7 +371,7 @@ test('requires applicable minor and street-play IDs and removes unused fields', 
   assert.equal(clean.aadhaar, '123456789012');
   assert.equal(Object.hasOwn(clean, 'epic'), false);
   assert.match(validateRegistration(registration({ participants: [{ ...minor, aadhaar: '' }] }), '2026-11-16'), /Aadhaar/);
-  const street = registration({ category: 'Cultural', event: 'street-play', teamName: 'Test', collegeName: 'Test College', participants: Array.from({ length: 8 }, () => ({ ...adult, collegeId: 'COLLEGE1' })) });
+  const street = registration({ category: 'Cultural', event: 'street-play', eventOption: 'Intercollege', collegeConstituency: 'Panaji', teamName: 'Test', collegeName: 'Test College', participants: Array.from({ length: 8 }, () => ({ ...adult, collegeId: 'COLLEGE1' })) });
   assert.equal(validateRegistration(street, '2026-11-16'), null);
   assert.match(validateRegistration({ ...street, participants: street.participants.map((p) => ({ ...p, collegeId: '' })) }, '2026-11-16'), /college ID/);
   const missingEpic = { ...street, participants: street.participants.map((p, index) => index === 1 ? { ...p, epic: '' } : p) };
@@ -449,6 +469,17 @@ test('summary availability reflects all active events and fails closed if any se
   rows.pop();
   assert.equal((await getEventStatus({ request, env })).status, 503);
   assert.ok(fetchMock.mock.calls[0].arguments[0].includes('in.'));
+});
+
+test('previous Street Play status requests use the original event setting', async (t) => {
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    assert.equal(new URL(url).searchParams.get('event'), 'eq.street-play');
+    return Response.json([{ event: 'street-play', registration_open: true, registration_deadline: null }]);
+  });
+  const request = new Request('https://example.test/api/event-status?event=street-play-state');
+  const response = await getEventStatus({ request, env });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).open, true);
 });
 
 test('submission reports database failures without a registration number', async () => {

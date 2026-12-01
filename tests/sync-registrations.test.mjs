@@ -90,13 +90,13 @@ test('exports both Rangoli participants without a team-name column', () => {
 
 test('exports college constituency and social media handle without assigning a personal constituency', () => {
   const rows = [
-    registration('CM-1', '2026-12-01T08:00:00Z', 'street-play-state', [{ fullName: 'College participant' }]),
+    registration('CM-1', '2026-12-01T08:00:00Z', 'street-play', [{ fullName: 'College participant' }]),
     registration('CM-2', '2026-12-01T09:00:00Z', 'reel-making', [person('Creator', 'Margao')])
   ];
   rows[0][4] = JSON.stringify({ eventOption: 'Intercollege', collegeConstituency: 'Panaji', collegeName: 'College', participants: [{ fullName: 'College participant' }] });
   rows[1][4] = JSON.stringify({ socialHandle: '@creator', participants: [person('Creator', 'Margao')] });
   const sheets = prepareSheets(csv(rows));
-  const college = sheets.find((sheet) => sheet.title === 'street-play-state').rows;
+  const college = sheets.find((sheet) => sheet.title === 'street-play').rows;
   assert.equal(college[1][college[0].indexOf('Constituency')], 'Panaji');
   assert.equal(college[1][college[0].indexOf('Event Option')], 'Intercollege');
   assert.equal(Object.hasOwn(JSON.parse(college[1][college[0].indexOf('Participant Details')]), 'constituency'), false);
@@ -104,6 +104,21 @@ test('exports college constituency and social media handle without assigning a p
   assert.equal(reel[1][reel[0].indexOf('Social Media Handle')], '@creator');
   const counts = sheets.find((sheet) => sheet.title === 'Constituency Counts').rows;
   assert.deepEqual(counts.find((row) => row[0] === 'Panaji').slice(0, 3), ['Panaji', '1', '1']);
+});
+
+test('keeps older and reopened Street Play registrations in the same event tab', () => {
+  const rows = [
+    registration('CM-1', '2026-11-16T08:00:00Z', 'street-play', [person('Older', 'Margao')]),
+    registration('CM-2', '2026-12-01T08:00:00Z', 'street-play', [{ fullName: 'College participant' }]),
+    registration('CM-3', '2026-12-01T09:00:00Z', 'street-play-state', [{ fullName: 'Earlier state participant' }])
+  ];
+  rows[1][4] = JSON.stringify({ eventOption: 'Intercollege', collegeConstituency: 'Panaji', participants: [{ fullName: 'College participant' }] });
+  rows[2][4] = JSON.stringify({ eventOption: 'Intercollege', collegeConstituency: 'Panaji', participants: [{ fullName: 'Earlier state participant' }] });
+  const sheets = prepareSheets(csv(rows));
+  const original = sheets.find((sheet) => sheet.title === 'street-play').rows;
+  const previousState = sheets.find((sheet) => sheet.title === 'street-play-state').rows;
+  assert.deepEqual(original.slice(1).map((row) => row[original[0].indexOf('Full Name')]), ['Older', 'College participant']);
+  assert.equal(previousState[1][previousState[0].indexOf('Constituency')], 'Panaji');
 });
 
 test('counts participants and distinct registrations per constituency, including empty ones', () => {
@@ -121,10 +136,10 @@ test('counts participants and distinct registrations per constituency, including
   const margao = counts.find((row) => row[0] === 'Margao');
   const aldona = counts.find((row) => row[0] === 'Aldona');
   assert.deepEqual(panaji.slice(0, 3), ['Panaji', '2', '3']);
-  assert.equal(panaji[header.indexOf('Street Play (Inter-collegiate)')], '1');
+  assert.equal(panaji[header.indexOf('Street Play')], '1');
   assert.equal(panaji[header.indexOf('Marathon')], '1');
   assert.equal(panaji.at(-1), '16 Nov 2026, 2:30 PM IST');
-  assert.equal(margao[header.indexOf('Street Play (Inter-collegiate)')], '1');
+  assert.equal(margao[header.indexOf('Street Play')], '1');
   assert.equal(margao.at(-1), '16 Nov 2026, 1:30 PM IST');
   assert.equal(aldona[header.indexOf('Marathon')], '0');
   assert.equal(aldona.at(-1), '');

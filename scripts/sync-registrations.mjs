@@ -87,7 +87,7 @@ export function prepareSheets(csv, syncStartedAt = new Date()) {
     }
     registrationsByEvent.set(event, registrationsByEvent.get(event) + 1);
     details.participants.forEach((person, participantIndex) => {
-      const constituencyName = event === 'street-play-state' && details.eventOption === 'Intercollege'
+      const constituencyName = (event === 'street-play' || event === 'street-play-state') && details.eventOption === 'Intercollege'
         ? details.collegeConstituency : person?.constituency;
       if (!person || typeof person !== 'object' || Array.isArray(person) ||
           typeof constituencyName !== 'string' || !constituencyName.trim()) {

@@ -39,7 +39,7 @@ test('rejects invalid exports and quotes or neutralises unsafe CSV values', () =
 
 test('groups state intercollege entries by college constituency', () => {
   const sheets = constituencySheets(csv([
-    registration('CM-1', '2026-12-01T08:00:00Z', 'street-play-state', {
+    registration('CM-1', '2026-12-01T08:00:00Z', 'street-play', {
       eventOption: 'Intercollege', collegeConstituency: 'Panaji', teamName: 'Players',
       participants: [{ fullName: 'Captain', phone: '9999999999' }]
     })
