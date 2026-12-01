@@ -37,7 +37,7 @@ Registrations include government ID numbers and blood groups: restrict organizer
 
 Every participant aged 18 or older must provide their EPIC number; participants under 18 must provide a parent's EPIC number. Minors also provide Aadhaar except for intercollege Street Play, where a college ID is required for every participant. Reel Making requires a social media handle. Short Film rules and additional Reel Making rules are pending.
 
-Group Street Play and women's cricket and volleyball teams select one constituency for all participants. Intercollege Street Play selects the college's constituency rather than individual participant constituencies. Cricket's Team Leader / Captain is the primary participant and counts toward the team size.
+Group Street Play and women's cricket and volleyball teams select one constituency for all participants. Intercollege Street Play selects the college's constituency rather than individual participant constituencies. New Intercollege submissions save it both as `collegeConstituency` and as each participant's `constituency`; the latter represents the college, not the participant's individual constituency. Existing submissions are unchanged and may lack participant constituencies. Cricket's Team Leader / Captain is the primary participant and counts toward the team size.
 
 Rangoli registrations allow one or two participants and do not require a team name. The event categories are Traditional - Sanskar Bharti and Creative (Portrait).
 

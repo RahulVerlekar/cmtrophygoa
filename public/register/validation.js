@@ -95,7 +95,7 @@ export function sanitizedRegistration(data, today) {
       bloodGroup: person.bloodGroup,
       tshirtSize: person.tshirtSize
     };
-    if (!intercollege) result.constituency = person.constituency;
+    result.constituency = intercollege ? data.collegeConstituency : person.constituency;
     if (data.event === 'badminton') result.ageCategory = age <= 30 ? '16–30' : age <= 50 ? '31–50' : '51 and above';
     if (collegePlay) result.collegeId = person.collegeId.trim();
     if (age < 18) {

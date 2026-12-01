@@ -188,6 +188,7 @@ test('all team events send every sanitized participant to storage after verifica
       if (event.event === 'street-play') {
         assert.equal(row.details.collegeName, 'Synthetic college');
         assert.ok(row.details.participants.every((person) => person.collegeId === 'COLLEGE1'));
+        assert.ok(row.details.participants.every((person) => person.constituency === row.details.collegeConstituency));
       }
       assert.equal(row.details.participants[1].parentEpic, 'PARENT1');
       assert.equal(Object.hasOwn(row.details.participants[1], 'epic'), false);
@@ -208,10 +209,12 @@ test('Street Play distinguishes college and group details under the original eve
   assert.match(validateRegistration({ ...college, collegeConstituency: '' }, '2026-11-16'), /college constituency/);
   assert.match(validateRegistration({ ...college, collegeName: '' }, '2026-11-16'), /college name/);
   assert.match(validateRegistration({ ...college, participants: college.participants.map((p) => ({ ...p, collegeId: '' })) }, '2026-11-16'), /college ID/);
+  delete college.participants[0].constituency;
+  college.participants[1].constituency = 'Margao';
   const cleanCollege = sanitizedRegistration(college, '2026-11-16').data;
   assert.equal(cleanCollege.collegeConstituency, 'Panaji');
-  assert.ok(cleanCollege.participants.every((p) => !Object.hasOwn(p, 'constituency')));
-  const group = { ...college, eventOption: 'Group', participants: college.participants.map((p) => ({ ...p, collegeId: '' })) };
+  assert.ok(cleanCollege.participants.every((p) => p.constituency === 'Panaji'));
+  const group = { ...college, eventOption: 'Group', participants: college.participants.map((p) => ({ ...p, constituency: 'Panaji', collegeId: '' })) };
   assert.equal(validateRegistration(group, '2026-11-16'), null);
   group.participants[1].constituency = 'Margao';
   assert.match(validateRegistration(group, '2026-11-16'), /same constituency/);
@@ -241,6 +244,7 @@ test('previously loaded Street Play forms save to the original event', async (t)
   assert.equal(saved.event, 'street-play');
   assert.equal(saved.details.event, 'street-play');
   assert.equal(saved.details.eventOption, 'Intercollege');
+  assert.ok(saved.details.participants.every((person) => person.constituency === saved.details.collegeConstituency));
 });
 
 test('women teams enforce size and gender, and new individual events require their fields', () => {
