@@ -29,7 +29,6 @@ const adult = {
   gender: 'Female',
   phone: '9999999999',
   constituency: 'Panaji',
-  bloodGroup: 'Unknown',
   tshirtSize: 'M',
   epic: 'TEST123'
 };
@@ -82,7 +81,7 @@ for (const event of teamEvents) {
     assert.match(validateRegistration(teamRegistration(event, event.max + 1), '2026-11-16'), /participant\(s\)/);
     assert.match(validateRegistration({ ...minTeam, teamName: ' ' }, '2026-11-16'), /team name/);
 
-    for (const field of ['fullName', 'dateOfBirth', 'gender', 'phone', 'constituency', 'bloodGroup', 'tshirtSize']) {
+    for (const field of ['fullName', 'dateOfBirth', 'gender', 'phone', 'constituency', 'tshirtSize']) {
       for (const index of [0, 1]) {
         const invalid = teamRegistration(event, event.min);
         invalid.participants[index][field] = '';
@@ -256,9 +255,13 @@ test('women teams enforce size and gender, and new individual events require the
     assert.match(validateRegistration(data, '2026-11-16'), /gender must match/);
   }
   for (const event of ['yogasana', 'short-film', 'reel-making']) {
-    const data = activeRegistration({ event, category: event === 'yogasana' ? 'Sports' : 'Cultural', socialHandle: ' @example ' });
+    const data = activeRegistration({ event, category: event === 'yogasana' ? 'Sports' : 'Cultural', socialHandle: ' @example ', productionName: ' Film Co ' });
     assert.equal(validateRegistration(data, '2026-11-16'), null);
     assert.match(validateRegistration({ ...data, participants: [{ ...adult, dateOfBirth: '2011-01-01' }] }, '2026-11-16'), /at least 16/);
+    if (event === 'short-film') {
+      assert.match(validateRegistration({ ...data, productionName: '' }, '2026-11-16'), /production name/);
+      assert.equal(sanitizedRegistration(data, '2026-11-16').data.productionName, 'Film Co');
+    }
     if (event === 'reel-making') {
       assert.match(validateRegistration({ ...data, socialHandle: '' }, '2026-11-16'), /social media handle/);
       assert.match(validateRegistration({ ...data, socialHandle: 'bad\0handle' }, '2026-11-16'), /unsupported characters/);

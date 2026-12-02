@@ -10,8 +10,8 @@ const eventTitle = (event) => event;
 const requiredColumns = ['registration_number', 'created_at', 'category', 'event', 'details'];
 const participantColumns = (event) => [
   'Constituency', ...(requiresTeamName(events[event]) ? ['Team Name'] : []),
-  'Full Name', 'Email', 'Phone', 'Date of Birth', 'Gender', 'Blood Group', 'T-shirt Size',
-  'EPIC', "Parent's EPIC", 'Aadhaar', 'College Name', 'College ID', 'Event Option', 'Social Media Handle',
+  'Full Name', 'Email', 'Phone', 'Date of Birth', 'Gender', 'T-shirt Size',
+  'EPIC', "Parent's EPIC", 'Aadhaar', 'College Name', 'College ID', 'Event Option', 'Social Media Handle', 'Production Name',
   'Age Category', 'Created At (IST)', 'Registration Number', 'Category',
   'Participant Number', 'Participant Type', 'Consent', 'Participant Details'
 ];
@@ -116,10 +116,10 @@ export function prepareSheets(csv, syncStartedAt = new Date()) {
         values: [
           constituencyName, ...(requiresTeamName(events[event]) ? [value(details, 'teamName')] : []),
           value(person, 'fullName'), value(details, 'email'), value(person, 'phone'),
-          value(person, 'dateOfBirth'), value(person, 'gender'), value(person, 'bloodGroup'),
+          value(person, 'dateOfBirth'), value(person, 'gender'),
           value(person, 'tshirtSize'), value(person, 'epic'), value(person, 'parentEpic'),
           value(person, 'aadhaar'), value(details, 'collegeName'), value(person, 'collegeId'),
-          value(details, 'eventOption'), value(details, 'socialHandle'), value(person, 'ageCategory'), registrationTime(createdAt),
+          value(details, 'eventOption'), value(details, 'socialHandle'), value(details, 'productionName'), value(person, 'ageCategory'), registrationTime(createdAt),
           registration, row[indices.category], String(participantIndex + 1),
           participantIndex === 0 ? 'Primary' : 'Participant', value(details, 'consent'), JSON.stringify(person)
         ]

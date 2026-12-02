@@ -1,4 +1,4 @@
-import { constituencies, events, marathonDistances, rangoliCategories, streetPlayLevels, requiresTeamName, genders, bloodGroups, tshirtSizes } from './events.js';
+import { constituencies, events, marathonDistances, rangoliCategories, streetPlayLevels, requiresTeamName, genders, tshirtSizes } from './events.js';
 
 function isText(value, maxLength) {
   return typeof value === 'string' && value.trim().length > 0 && value.trim().length <= maxLength;
@@ -44,6 +44,8 @@ export function validateRegistration(data, today = new Intl.DateTimeFormat('en-C
   if (intercollege && !constituencies.includes(data.collegeConstituency)) return 'Select the college constituency.';
   if (collegePlay && containsNull(data.collegeName)) return 'Remove unsupported characters from the college name by retyping it.';
   if (collegePlay && !isText(data.collegeName, 150)) return 'Enter the college name.';
+  if (data.event === 'short-film' && containsNull(data.productionName)) return 'Remove unsupported characters from the production name by retyping it.';
+  if (data.event === 'short-film' && !isText(data.productionName, 100)) return 'Enter the production name.';
   if (data.event === 'reel-making' && containsNull(data.socialHandle)) return 'Remove unsupported characters from the social media handle by retyping it.';
   if (data.event === 'reel-making' && !isText(data.socialHandle, 100)) return 'Enter a social media handle.';
   const captainConstituency = data.participants[0]?.constituency;
@@ -60,7 +62,6 @@ export function validateRegistration(data, today = new Intl.DateTimeFormat('en-C
     if (!intercollege && !constituencies.includes(person.constituency)) return `${label}: select a constituency.`;
     if (event.max > 1 && !intercollege && person.constituency !== captainConstituency) return `${label}: the team must belong to the same constituency.`;
     if (typeof person.phone !== 'string' || !/^\+?[0-9 ()-]{7,20}$/.test(person.phone) || person.phone.replace(/\D/g, '').length < 7 || person.phone.replace(/\D/g, '').length > 15) return `${label}: enter a valid phone number.`;
-    if (!bloodGroups.includes(person.bloodGroup)) return `${label}: select a blood group or Unknown.`;
     if (!tshirtSizes.includes(person.tshirtSize)) return `${label}: select a T-shirt size.`;
     if (collegePlay) {
       if (containsNull(person.collegeId)) return `${label}: remove unsupported characters from the college ID number by retyping it.`;
@@ -92,7 +93,6 @@ export function sanitizedRegistration(data, today) {
       dateOfBirth: person.dateOfBirth,
       gender: person.gender,
       phone: person.phone.trim(),
-      bloodGroup: person.bloodGroup,
       tshirtSize: person.tshirtSize
     };
     result.constituency = intercollege ? data.collegeConstituency : person.constituency;
@@ -109,6 +109,7 @@ export function sanitizedRegistration(data, today) {
   if (data.email) result.email = data.email.trim();
   if (collegePlay) result.collegeName = data.collegeName.trim();
   if (intercollege) result.collegeConstituency = data.collegeConstituency;
+  if (data.event === 'short-film') result.productionName = data.productionName.trim();
   if (data.event === 'reel-making') result.socialHandle = data.socialHandle.trim();
   if (data.event === 'marathon' || data.event === 'rangoli' || data.event === 'street-play') result.eventOption = data.eventOption;
   return { data: result };

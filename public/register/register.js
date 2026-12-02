@@ -1,4 +1,4 @@
-import { constituencies, events, registrationEvents, streetPlayLevels, requiresTeamName, genders, bloodGroups, tshirtSizes } from './events.js';
+import { constituencies, events, registrationEvents, streetPlayLevels, requiresTeamName, genders, tshirtSizes } from './events.js';
 import { fetchAvailability, watchAvailability, describeAvailability } from '../registration-deadline.js';
 import { ageOnDate, validateEmail, validateRegistration } from './validation.js?v=registration-null-check';
 
@@ -9,6 +9,7 @@ const eventOption = document.querySelector('#event-option');
 const optionLabel = document.querySelector('#event-option-label');
 const teamNameLabel = document.querySelector('#team-name-label');
 const collegeNameLabel = document.querySelector('#college-name-label');
+const productionNameLabel = document.querySelector('#production-name-label');
 const socialHandleLabel = document.querySelector('#social-handle-label');
 const primary = document.querySelector('#primary');
 const roster = document.querySelector('#roster');
@@ -193,7 +194,6 @@ function makeParticipant(isPrimary) {
   const fieldset = document.querySelector('#participant-template').content.firstElementChild.cloneNode(true);
   fillOptions(fieldset.querySelector('[name="gender"]'), genders, 'Select gender');
   fillOptions(fieldset.querySelector('[name="constituency"]'), constituencies, 'Select constituency');
-  fillOptions(fieldset.querySelector('[name="bloodGroup"]'), bloodGroups, 'Select blood group');
   fillOptions(fieldset.querySelector('[name="tshirtSize"]'), tshirtSizes, 'Select size');
   const birthDate = fieldset.querySelector('[name="dateOfBirth"]');
   birthDate.max = today();
@@ -236,6 +236,8 @@ function configureEvent() {
   collegeNameLabel.querySelector('input').required = intercollege;
   document.querySelector('#constituency-label').textContent = intercollege ? 'College constituency' : 'Constituency';
   document.querySelector('#constituency-note').hidden = !event || event.max === 1 || intercollege;
+  productionNameLabel.hidden = eventSelect.value !== 'short-film';
+  productionNameLabel.querySelector('input').required = eventSelect.value === 'short-film';
   socialHandleLabel.hidden = eventSelect.value !== 'reel-making';
   socialHandleLabel.querySelector('input').required = eventSelect.value === 'reel-making';
   if (!event) {
@@ -275,6 +277,7 @@ function collectRegistration(confirmed = false) {
     teamName: event && requiresTeamName(event) ? document.querySelector('#team-name').value : '',
     collegeName: eventSelect.value === 'street-play' && eventOption.value === 'Intercollege' ? document.querySelector('#college-name').value : '',
     collegeConstituency: eventSelect.value === 'street-play' && eventOption.value === 'Intercollege' ? registrationConstituency.value : '',
+    productionName: eventSelect.value === 'short-film' ? document.querySelector('#production-name').value : '',
     socialHandle: eventSelect.value === 'reel-making' ? document.querySelector('#social-handle').value : '',
     email: document.querySelector('#email').value,
     participants: [...primary.querySelectorAll('.participant'), ...roster.querySelectorAll('.participant')].map(collectPerson),
@@ -322,6 +325,11 @@ function renderReview(data) {
     constituency.textContent = `College constituency: ${data.collegeConstituency}`;
     review.append(constituency);
   }
+  if (data.productionName) {
+    const production = document.createElement('p');
+    production.textContent = `Production name: ${data.productionName}`;
+    review.append(production);
+  }
   if (data.socialHandle) {
     const handle = document.createElement('p');
     handle.textContent = `Social media handle: ${data.socialHandle}`;
@@ -331,7 +339,7 @@ function renderReview(data) {
     const item = document.createElement('p');
     item.className = 'review-person';
     const label = index === 0 ? (data.event === 'cricket-women' ? 'Team Leader / Captain' : 'Primary participant') : `Participant ${index + 1}`;
-    item.textContent = `${label}: ${person.fullName} | ${person.dateOfBirth} | ${person.gender} | ${person.phone}${person.constituency ? ` | ${person.constituency}` : ''} | ${person.bloodGroup} | ${person.tshirtSize}`;
+    item.textContent = `${label}: ${person.fullName} | ${person.dateOfBirth} | ${person.gender} | ${person.phone}${person.constituency ? ` | ${person.constituency}` : ''} | ${person.tshirtSize}`;
     review.append(item);
   });
   const rules = `/rules/?event=${encodeURIComponent(events[data.event].rules || data.event)}`;

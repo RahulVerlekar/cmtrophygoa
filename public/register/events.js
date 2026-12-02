@@ -27,8 +27,8 @@ export const events = {
   'volleyball-women': { name: 'Volleyball (Women)', category: 'Sports', rules: 'volleyball-women', gender: 'Female', min: 6, max: 12 },
   'cricket-women': { name: 'Cricket (Women)', category: 'Sports', rules: 'cricket-women', gender: 'Female', min: 11, max: 15 },
   yogasana: { name: 'Yogasana', category: 'Sports', min: 1, max: 1 },
-  'short-film': { name: 'Short Film', category: 'Cultural', min: 1, max: 1, rulesPending: true },
-  'reel-making': { name: 'Reel Making contest', category: 'Cultural', min: 1, max: 1, rulesPending: true }
+  'short-film': { name: 'Short Film', category: 'Cultural', min: 1, max: 1 },
+  'reel-making': { name: 'Reel Making contest', category: 'Cultural', min: 1, max: 1 }
 };
 
 export const registrationEvents = ['street-play', 'volleyball-women', 'cricket-women', 'yogasana', 'short-film', 'reel-making'];
@@ -37,5 +37,4 @@ export const marathonDistances = ['5 KM Run', '10 KM Run', '21 KM Half Marathon'
 export const rangoliCategories = ['Traditional - Sanskar Bharti', 'Creative (Portrait)'];
 export const requiresTeamName = (event) => event.max > 1 && event.teamNameRequired !== false;
 export const genders = ['Male', 'Female', 'Other'];
-export const bloodGroups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Unknown'];
 export const tshirtSizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'];

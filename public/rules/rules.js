@@ -17,9 +17,9 @@ const events = {
   rangoli: { title: 'Rangoli', pages: [26, 27] },
   'cricket-women': { title: 'Cricket (Women)', pages: [2, 3], notice: 'These reference rules apply to the women’s event, despite the men’s heading on the original sheet. The current registration deadline below replaces the date on the sheet.' },
   'volleyball-women': { title: 'Volleyball (Women)', pages: [8, 9], notice: 'These reference rules apply to the women’s event, despite the men’s heading on the original sheets. The current registration deadline below replaces the date on the sheets.' },
-  yogasana: { title: 'Yogasana', pages: [] },
-  'short-film': { title: 'Short Film', pages: [], notice: 'Rules coming soon.' },
-  'reel-making': { title: 'Reel Making contest', pages: [], notice: 'Additional rules are coming soon.' }
+  yogasana: { title: 'Yogasana', pages: [37] },
+  'short-film': { title: 'Short Film', pages: [28, 29, 30, 31] },
+  'reel-making': { title: 'Reel Making contest', pages: [32, 33, 34, 35, 36] }
 };
 
 const params = new URLSearchParams(window.location.search);
@@ -57,10 +57,6 @@ if (!event) {
 
   if (eventName === 'marathon') {
     document.querySelector('#marathon-information').hidden = false;
-  } else if (eventName === 'yogasana') {
-    document.querySelector('#yogasana-information').hidden = false;
-  } else if (eventName === 'reel-making') {
-    document.querySelector('#reel-making-information').hidden = false;
   } else {
     const pages = document.querySelector('#rule-pages');
     event.pages.forEach((pageNumber, index) => {
