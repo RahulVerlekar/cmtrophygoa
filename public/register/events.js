@@ -31,7 +31,7 @@ export const events = {
   'reel-making': { name: 'Reel Making contest', category: 'Cultural', min: 1, max: 1 }
 };
 
-export const registrationEvents = ['street-play', 'volleyball-women', 'cricket-women', 'yogasana', 'short-film', 'reel-making'];
+export const registrationEvents = ['street-play', 'volleyball-women', 'cricket-women', 'yogasana', 'short-film', 'reel-making', 'ghumat-aarti-women'];
 export const streetPlayLevels = ['Intercollege', 'Group'];
 export const marathonDistances = ['5 KM Run', '10 KM Run', '21 KM Half Marathon'];
 export const rangoliCategories = ['Traditional - Sanskar Bharti', 'Creative (Portrait)'];

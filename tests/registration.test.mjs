@@ -68,6 +68,7 @@ function teamRegistration(event, count) {
 const activeTeamEvents = [
   { event: 'cricket-women', category: 'Sports', min: 11, max: 15, gender: 'Female' },
   { event: 'volleyball-women', category: 'Sports', min: 6, max: 12, gender: 'Female' },
+  { event: 'ghumat-aarti-women', category: 'Cultural', min: 8, max: 12, gender: 'Female' },
   { event: 'street-play', category: 'Cultural', min: 8, max: 15 }
 ];
 
