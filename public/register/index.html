@@ -22,12 +22,22 @@
       <noscript><p>JavaScript is required for registration.</p></noscript>
       <form id="wizard" novalidate hidden>
         <section data-step="1">
+          <h2>Choose a category</h2>
+          <label>Category
+            <select id="category" required>
+              <option value="">Select a category</option>
+              <option>Sports</option>
+              <option>Cultural</option>
+            </select>
+          </label>
+        </section>
+        <section data-step="2" hidden>
           <h2>Choose an event</h2>
           <label>Event <select id="event" required><option value="">Select an event</option></select></label>
           <label id="event-option-label" hidden>Street Play level <select id="event-option"></select></label>
           <p id="event-description"></p>
         </section>
-        <section data-step="2" hidden>
+        <section data-step="3" hidden>
           <h2>Registration details</h2>
           <label><span id="constituency-label">Constituency</span> <select id="registration-constituency" required></select></label>
           <p id="constituency-note" hidden>All team members must belong to this constituency.</p>
@@ -35,8 +45,6 @@
           <label id="team-name-label" hidden>Team name <input id="team-name" maxlength="100" autocomplete="organization"></label>
           <label id="production-name-label" hidden>Production name <input id="production-name" maxlength="100"></label>
           <label id="social-handle-label" hidden>Social media handle <input id="social-handle" maxlength="100"></label>
-        </section>
-        <section data-step="3" hidden>
           <h2 id="primary-heading">Primary participant</h2>
           <p>For team events, the primary participant is the captain and counts as a team member.</p>
           <label>Email address (optional) <input id="email" type="email" maxlength="254" autocomplete="email"></label>

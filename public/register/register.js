@@ -3,6 +3,7 @@ import { fetchAvailability, watchAvailability, describeAvailability } from '../r
 import { ageOnDate, validateEmail, validateRegistration } from './validation.js?v=registration-null-check';
 
 const form = document.querySelector('#wizard');
+const categorySelect = document.querySelector('#category');
 const registrationConstituency = document.querySelector('#registration-constituency');
 const eventSelect = document.querySelector('#event');
 const eventOption = document.querySelector('#event-option');
@@ -355,6 +356,12 @@ function renderReview(data) {
     : 'I have read the rules and confirm that I have permission to submit these details for all participants.';
 }
 
+categorySelect.addEventListener('change', () => {
+  fillOptions(eventSelect, registrationEvents
+    .filter((value) => events[value].category === categorySelect.value)
+    .map((value) => ({ value, label: events[value].name })), 'Select an event');
+  eventSelect.dispatchEvent(new Event('change'));
+});
 eventSelect.addEventListener('change', () => {
   error.textContent = '';
   configureEvent();
@@ -388,7 +395,7 @@ document.querySelector('#next').addEventListener('click', async () => {
       return;
     }
   }
-  if (step === 1) {
+  if (step === 2) {
     const nextButton = document.querySelector('#next');
     const backButton = document.querySelector('#back');
     nextButton.disabled = true;
@@ -523,7 +530,6 @@ form.addEventListener('submit', async (event) => {
 
 primary.append(makeParticipant(true));
 primary.querySelector('legend').textContent = 'Primary participant';
-fillOptions(eventSelect, registrationEvents.map((value) => ({ value, label: events[value].name })), 'Select an event');
 fillOptions(registrationConstituency, constituencies, 'Select constituency');
 document.querySelectorAll('[data-step] h2, #success h2').forEach((heading) => { heading.tabIndex = -1; });
 form.hidden = false;
