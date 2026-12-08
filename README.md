@@ -4,7 +4,7 @@ A Cloudflare Pages site with an event registration wizard and a Pages Function t
 
 ## Event rules
 
-The homepage Sports and Cultural menus link to event rules at `/rules/?event=<event>`, including the new state-level events. The sheets are images rendered from the supplied PDF; select a sheet to view it at full size. The carrom and badminton images have their registration end dates corrected to 26 November 2026; the supplied PDF itself retains the original errors. The Marathon page shows the supplied event poster, details and contacts; formal competition rules have not been supplied.
+The homepage Sports and Cultural menus link to event rules at `/rules/?event=<event>`, including the new state-level events. The sheets are images rendered from the supplied PDF; select a sheet to view it at full size. Short Film uses the revised four-page rules PDF. The carrom and badminton images have their registration end dates corrected to 26 November 2026; the supplied PDF itself retains the original errors. The Marathon page shows the supplied event poster, details and contacts; formal competition rules have not been supplied.
 
 Homepage links include `allow_register=true` to show the registration link on rules pages. Direct rules-page URLs can also use this flag. It only controls visibility and is not an authorization mechanism.
 

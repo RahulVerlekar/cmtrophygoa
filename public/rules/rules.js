@@ -18,7 +18,7 @@ const events = {
   'cricket-women': { title: 'Cricket (Women)', pages: [2, 3], notice: 'These reference rules apply to the women’s event, despite the men’s heading on the original sheet. The current registration deadline below replaces the date on the sheet.' },
   'volleyball-women': { title: 'Volleyball (Women)', pages: [8, 9], notice: 'These reference rules apply to the women’s event, despite the men’s heading on the original sheets. The current registration deadline below replaces the date on the sheets.' },
   yogasana: { title: 'Yogasana', pages: [37] },
-  'short-film': { title: 'Short Film', pages: [28, 29, 30, 31] },
+  'short-film': { title: 'Short Film', pages: [1, 2, 3, 4], pagePrefix: 'short-film-revised-' },
   'reel-making': { title: 'Reel Making contest', pages: [32, 33, 34, 35, 36] }
 };
 
@@ -61,7 +61,7 @@ if (!event) {
     const pages = document.querySelector('#rule-pages');
     event.pages.forEach((pageNumber, index) => {
       const link = document.createElement('a');
-      link.href = `/rules/pages/page-${pageNumber}.jpg`;
+      link.href = `/rules/pages/${event.pagePrefix ?? 'page-'}${pageNumber}.jpg`;
       link.className = 'rule-page';
       link.setAttribute('aria-label', `Open ${event.title} rules sheet ${index + 1} of ${event.pages.length} at full size`);
       const image = document.createElement('img');
